@@ -1,72 +1,148 @@
 <x-app-layout>
-    <x-slot name="header">
-        <div class="flex items-center justify-between">
-            <h2 class="font-semibold text-2xl text-gray-800 leading-tight tracking-tight">
-                {{ __('Registrar Evento de Pilón') }}
-            </h2>
-            <a href="{{ route('events.index') }}" class="text-sm text-gray-500 hover:text-indigo-600 transition-colors font-medium">
-                &larr; Volver a la lista
-            </a>
-        </div>
-    </x-slot>
+    <div class="py-8 px-6 sm:px-8">
+        <div class="max-w-5xl mx-auto space-y-6">
 
-    <div class="py-12">
-        <div class="max-w-2xl mx-auto sm:px-6 lg:px-8">
-            <div class="bg-white overflow-hidden shadow-xl sm:rounded-2xl border border-gray-100 p-8">
-                
-                <form action="{{ route('events.store') }}" method="POST" novalidate>
+            <div class="flex items-center justify-between gap-4">
+                <div>
+                    <p class="text-xs font-bold uppercase tracking-widest" style="color: #8A7430;">
+                        ÁREA 02 · FERMENTACIÓN EN PILONES
+                    </p>
+                    <h2 class="font-bold text-3xl tracking-tight mt-0.5" style="color: #181A18;">
+                        {{ __('Nuevo Evento') }}
+                    </h2>
+                </div>
+                <a href="{{ route('events.index') }}"
+                   class="text-sm font-semibold hover:underline transition"
+                   style="color: #181A18;">
+                    ← Volver
+                </a>
+            </div>
+
+            @if ($errors->any())
+                <div class="rounded-2xl border p-4 text-sm"
+                     style="background-color: #FCF8EC; border-color: #B91C1C; color: #991B1B;">
+                    <p class="font-bold mb-1">Revisa los campos del formulario:</p>
+                    <ul class="list-disc list-inside space-y-0.5">
+                        @foreach ($errors->all() as $error)
+                            <li>{{ $error }}</li>
+                        @endforeach
+                    </ul>
+                </div>
+            @endif
+
+            <div class="overflow-hidden rounded-3xl border shadow-sm"
+                 style="background-color: #FCF8EC; border-color: #DEC994;">
+
+                <div class="px-7 py-4 flex items-center justify-between"
+                     style="background-color: #284B39; color: #FCF8EC;">
+                    <span class="text-xs font-bold uppercase tracking-widest">
+                        REGISTRO DE EVENTO DE PILÓN
+                    </span>
+                    <span class="text-xs font-bold uppercase tracking-widest opacity-90">
+                        DESPANIC S.A.
+                    </span>
+                </div>
+
+                <form action="{{ route('events.store') }}" method="POST" class="p-7 sm:p-8 space-y-6">
                     @csrf
-                    
-                    <div class="mb-6">
-                        <label for="pilon_id" class="block text-sm font-medium text-gray-700 mb-2">Pilón</label>
-                        <select id="pilon_id" name="pilon_id" class="w-full rounded-xl border-gray-300 focus:border-indigo-500 focus:ring focus:ring-indigo-500 focus:ring-opacity-20 shadow-sm transition-colors">
-                            <option value="">-- Seleccione un Pilón --</option>
-                            @foreach($pilons as $pilon)
-                                <option value="{{ $pilon->id }}" {{ old('pilon_id') == $pilon->id ? 'selected' : '' }}>
-                                    {{ $pilon->number ?? ('Pilón #' . $pilon->id) }}
-                                </option>
-                            @endforeach
-                        </select>
-                        @error('pilon_id')
-                            <p class="mt-2 text-sm text-red-600">{{ $message }}</p>
-                        @enderror
+
+                    <input type="hidden" name="type" id="type_sync" value="{{ old('type', old('event_type')) }}">
+                    <input type="hidden" name="event_date" id="event_date_sync" value="{{ old('event_date', old('date', now()->format('Y-m-d'))) }}">
+
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                        <div>
+                            <label for="pilon_id" class="block text-xs font-bold uppercase tracking-wider mb-2" style="color: #181A18;">
+                                PILÓN
+                            </label>
+                            <select name="pilon_id"
+                                    id="pilon_id"
+                                    required
+                                    class="w-full px-4 py-2.5 text-sm rounded-xl border focus:outline-none transition"
+                                    style="background-color: #FFFFFF; border-color: #DEC994; color: #181A18;">
+                                <option value="">Selecciona un pilón...</option>
+                                @foreach ($pilons ?? [] as $pilon)
+                                    <option value="{{ $pilon->id }}" {{ old('pilon_id') == $pilon->id ? 'selected' : '' }}>
+                                        {{ $pilon->number ?? ('Pilón #' . $pilon->id) }}
+                                    </option>
+                                @endforeach
+                            </select>
+                            @error('pilon_id')
+                                <p class="mt-1.5 text-xs font-semibold" style="color: #B91C1C;">{{ $message }}</p>
+                            @enderror
+                        </div>
+
+                        <div>
+                            <label for="event_type" class="block text-xs font-bold uppercase tracking-wider mb-2" style="color: #181A18;">
+                                TIPO DE EVENTO
+                            </label>
+                            <input type="text"
+                                   name="event_type"
+                                   id="event_type"
+                                   value="{{ old('event_type', old('type')) }}"
+                                   required
+                                   oninput="document.getElementById('type_sync').value = this.value;"
+                                   placeholder="Ej. Virado, Humectación, Control..."
+                                   class="w-full px-4 py-2.5 text-sm rounded-xl border focus:outline-none transition"
+                                   style="background-color: #FFFFFF; border-color: #DEC994; color: #181A18;">
+                            @error('event_type')
+                                <p class="mt-1.5 text-xs font-semibold" style="color: #B91C1C;">{{ $message }}</p>
+                            @enderror
+                            @error('type')
+                                <p class="mt-1.5 text-xs font-semibold" style="color: #B91C1C;">{{ $message }}</p>
+                            @enderror
+                        </div>
                     </div>
 
-                    <div class="mb-6">
-                        <label for="type" class="block text-sm font-medium text-gray-700 mb-2">Tipo de Evento</label>
-                        <input type="text" id="type" name="type" value="{{ old('type') }}" class="w-full rounded-xl border-gray-300 focus:border-indigo-500 focus:ring focus:ring-indigo-500 focus:ring-opacity-20 shadow-sm transition-colors" placeholder="Ej. Volteo, Fumigación, Revisión...">
-                        @error('type')
-                            <p class="mt-2 text-sm text-red-600">{{ $message }}</p>
-                        @enderror
-                    </div>
-
-                    <div class="mb-6">
-                        <label for="date" class="block text-sm font-medium text-gray-700 mb-2">Fecha del Evento</label>
-                        <input type="date" id="date" name="date" value="{{ old('date') }}" class="w-full rounded-xl border-gray-300 focus:border-indigo-500 focus:ring focus:ring-indigo-500 focus:ring-opacity-20 shadow-sm transition-colors">
+                    <div>
+                        <label for="date" class="block text-xs font-bold uppercase tracking-wider mb-2" style="color: #181A18;">
+                            FECHA
+                        </label>
+                        <input type="date"
+                               name="date"
+                               id="date"
+                               value="{{ old('date', old('event_date', now()->format('Y-m-d'))) }}"
+                               required
+                               onchange="document.getElementById('event_date_sync').value = this.value;"
+                               class="w-full px-4 py-2.5 text-sm rounded-xl border focus:outline-none transition"
+                               style="background-color: #FFFFFF; border-color: #DEC994; color: #181A18;">
                         @error('date')
-                            <p class="mt-2 text-sm text-red-600">{{ $message }}</p>
+                            <p class="mt-1.5 text-xs font-semibold" style="color: #B91C1C;">{{ $message }}</p>
+                        @enderror
+                        @error('event_date')
+                            <p class="mt-1.5 text-xs font-semibold" style="color: #B91C1C;">{{ $message }}</p>
                         @enderror
                     </div>
 
-                    <div class="mb-6">
-                        <label for="observations" class="block text-sm font-medium text-gray-700 mb-2">Observaciones (Opcional)</label>
-                        <textarea id="observations" name="observations" rows="4" class="w-full rounded-xl border-gray-300 focus:border-indigo-500 focus:ring focus:ring-indigo-500 focus:ring-opacity-20 shadow-sm transition-colors" placeholder="Detalles adicionales del evento...">{{ old('observations') }}</textarea>
+                    <div>
+                        <label for="observations" class="block text-xs font-bold uppercase tracking-wider mb-2" style="color: #181A18;">
+                            OBSERVACIONES
+                        </label>
+                        <textarea name="observations"
+                                  id="observations"
+                                  rows="3"
+                                  placeholder="Nota breve opcional"
+                                  class="w-full px-4 py-2.5 text-sm rounded-xl border focus:outline-none transition"
+                                  style="background-color: #FFFFFF; border-color: #DEC994; color: #181A18;">{{ old('observations') }}</textarea>
                         @error('observations')
-                            <p class="mt-2 text-sm text-red-600">{{ $message }}</p>
+                            <p class="mt-1.5 text-xs font-semibold" style="color: #B91C1C;">{{ $message }}</p>
                         @enderror
                     </div>
 
-                    <div class="flex items-center justify-end gap-4 mt-8 pt-6 border-t border-gray-100">
-                        <a href="{{ route('events.index') }}" class="inline-flex items-center px-4 py-2 bg-white border border-gray-300 rounded-xl font-semibold text-xs text-gray-700 uppercase tracking-widest shadow-sm hover:bg-gray-50 transition ease-in-out duration-150">
+                    <div class="pt-5 border-t flex items-center justify-end gap-3" style="border-color: #DEC994;">
+                        <a href="{{ route('events.index') }}"
+                           class="px-5 py-2.5 rounded-xl text-sm font-semibold border transition hover:opacity-90"
+                           style="background-color: #F5E9C6; border-color: #DEC994; color: #181A18;">
                             Cancelar
                         </a>
-                        <button type="submit" class="inline-flex items-center px-4 py-2 bg-indigo-600 border border-transparent rounded-xl font-semibold text-xs text-white uppercase tracking-widest hover:bg-indigo-700 focus:bg-indigo-700 active:bg-indigo-900 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:ring-offset-2 transition ease-in-out duration-150 shadow-lg shadow-indigo-500/30">
-                            Guardar Evento
+                        <button type="submit"
+                                class="px-6 py-2.5 rounded-xl text-sm font-semibold transition hover:opacity-95 shadow-sm focus:outline-none"
+                                style="background-color: #284B39; color: #FCF8EC;">
+                            Guardar
                         </button>
                     </div>
                 </form>
-
             </div>
+
         </div>
     </div>
 </x-app-layout>

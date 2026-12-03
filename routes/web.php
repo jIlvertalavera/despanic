@@ -5,6 +5,7 @@ use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\BaleCompositionController;
 use App\Http\Controllers\BaleDryingController;
 use App\Http\Controllers\BalePackagingController;
+use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\DestemmingClousureController;
 use App\Http\Controllers\DestemmingDeliveryController;
 use App\Http\Controllers\DestemmingDrawerController;
@@ -75,7 +76,9 @@ Route::get('/crear-usuarios', function () {
 });
 
 Route::middleware(['auth', 'verified'])->group(function () {
-    
+
+    Route::get('/dashboard', [DashboardController::class, 'index'])->name('dashboard');
+
     Route::get('/profile', [ProfileController::class, 'edit'])->name('profile.edit');
     Route::patch('/profile', [ProfileController::class, 'update'])->name('profile.update');
     Route::delete('/profile', [ProfileController::class, 'destroy'])->name('profile.destroy');
@@ -136,15 +139,10 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::resource('bale_compositions', BaleCompositionController::class);
         Route::resource('bale_packagings', BalePackagingController::class);
     });
-
-    Route::get('/dashboard', function () {
-        $actividades = \App\Models\Actividad::latest()->take(5)->get();
-        return view('dashboard', compact('actividades'));
-    })->name('dashboard');
 });
+
 Route::get('/olvide-mi-contrasena', function () {
     return view('auth.forgot-password');
 })->name('soporte.password');
-
 
 require __DIR__.'/auth.php';

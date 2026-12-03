@@ -2,14 +2,11 @@
 
 namespace App\Http\Controllers;
 
-use Illuminate\Http\Request;
-
 use App\Http\Requests\PilonOriginRequest;
-use App\Models\PilonOrigin;
 use App\Models\LotsReception;
 use App\Models\Pilon;
+use App\Models\PilonOrigin;
 use Illuminate\Http\RedirectResponse;
-use Illuminate\View\View;   
 
 class PilonOriginController extends Controller
 {
@@ -18,8 +15,8 @@ class PilonOriginController extends Controller
      */
     public function index()
     {
-        $pilon_origins = PilonOrigin::with(['lots_reception', 'pilon'])->get();
-        return view("pilon_origins.index", compact("pilon_origins"));
+        $pilon_origins = PilonOrigin::with(['lots_reception', 'pilon'])->paginate(10);
+        return view('pilon_origins.index', compact('pilon_origins'));
     }
 
     /**
@@ -50,7 +47,7 @@ class PilonOriginController extends Controller
         $pilon_origin = PilonOrigin::with(['lots_reception', 'pilon'])->findOrFail($pilon_origin->id);
         return view('pilon_origins.show', compact('pilon_origin'));
     }
-    
+
     /**
      * Show the form for editing the specified resource.
      */
@@ -71,7 +68,7 @@ class PilonOriginController extends Controller
         $pilon_origin->update($request->validated());
         return redirect()->route('pilon_origins.index')->with('success', 'Origen de pilón actualizado correctamente.');
     }
-    
+
     /**
      * Remove the specified resource from storage.
      */

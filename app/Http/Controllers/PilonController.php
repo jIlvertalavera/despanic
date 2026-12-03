@@ -20,19 +20,27 @@ class PilonController extends Controller
     /**
      * Show the form for creating a new resource.
      */
-    public function create()
+public function create()
     {
         $pilon = new Pilon();
-        return view("pilons.create", compact("pilon"));
+        $ultimoId = Pilon::max('id') ?? 0;
+        $pilon->number = 'P-' . str_pad($ultimoId + 1, 3, '0', STR_PAD_LEFT);
+
+        return view('pilons.create', compact('pilon'));
     }
 
-    /**
-     * Store a newly created resource in storage.
-     */
     public function store(PilonRequest $request)
     {
-        Pilon::create($request->validated());
-        return redirect()->route("pilons.index")->with("success", "El pilón se ha creado correctamente.");
+        $datos = $request->validated();
+
+        if (empty($datos['number'])) {
+            $ultimoId = Pilon::max('id') ?? 0;
+            $datos['number'] = 'P-' . str_pad($ultimoId + 1, 3, '0', STR_PAD_LEFT);
+        }
+
+        Pilon::create($datos);
+
+        return redirect()->route('pilons.index')->with('success', 'Pilón registrado correctamente.');
     }
 
     /**

@@ -1,71 +1,162 @@
 <x-app-layout>
-    <x-slot name="header">
-        <div class="flex items-center justify-between">
-            <h2 class="font-semibold text-2xl text-gray-800 leading-tight tracking-tight">
-                {{ __('Asignar Origen a Pilón') }}
-            </h2>
-            <a href="{{ route('pilon_origins.index') }}" class="text-sm text-gray-500 hover:text-indigo-600 transition-colors font-medium">
-                &larr; Volver a la lista
-            </a>
-        </div>
-    </x-slot>
+    <div class="py-8 px-6 sm:px-8">
+        <div class="max-w-5xl mx-auto space-y-6">
 
-    <div class="py-12">
-        <div class="max-w-2xl mx-auto sm:px-6 lg:px-8">
-            <div class="bg-white overflow-hidden shadow-xl sm:rounded-2xl border border-gray-100 p-8">
-                
-                <form action="{{ route('pilon_origins.store') }}" method="POST" novalidate>
+            <div class="flex items-center justify-between gap-4">
+                <div>
+                    <p class="text-xs font-bold uppercase tracking-widest" style="color: #8A7430;">
+                        ÁREA 02 · FERMENTACIÓN EN PILONES
+                    </p>
+                    <h2 class="font-bold text-3xl tracking-tight mt-0.5" style="color: #181A18;">
+                        {{ __('Nuevo Origen de Pilón') }}
+                    </h2>
+                </div>
+                <a href="{{ route('pilon_origins.index') }}"
+                   class="text-sm font-semibold hover:underline transition"
+                   style="color: #181A18;">
+                    ← Volver
+                </a>
+            </div>
+
+            @if ($errors->any())
+                <div class="rounded-2xl border p-4 text-sm"
+                     style="background-color: #FCF8EC; border-color: #B91C1C; color: #991B1B;">
+                    <p class="font-bold mb-1">Revisa los campos del formulario:</p>
+                    <ul class="list-disc list-inside space-y-0.5">
+                        @foreach ($errors->all() as $error)
+                            <li>{{ $error }}</li>
+                        @endforeach
+                    </ul>
+                </div>
+            @endif
+
+            <div class="overflow-hidden rounded-3xl border shadow-sm"
+                 style="background-color: #FCF8EC; border-color: #DEC994;">
+
+                <div class="px-7 py-4 flex items-center justify-between"
+                     style="background-color: #284B39; color: #FCF8EC;">
+                    <span class="text-xs font-bold uppercase tracking-widest">
+                        REGISTRO DE ORIGEN DE PILÓN
+                    </span>
+                    <span class="text-xs font-bold uppercase tracking-widest opacity-90">
+                        DESPANIC S.A.
+                    </span>
+                </div>
+
+                <form action="{{ route('pilon_origins.store') }}" method="POST" class="p-7 sm:p-8 space-y-6">
                     @csrf
-                    
-                    <div class="mb-6">
-                        <label for="pilon_id" class="block text-sm font-medium text-gray-700 mb-2">Pilón Destino</label>
-                        <select id="pilon_id" name="pilon_id" class="w-full rounded-xl border-gray-300 focus:border-indigo-500 focus:ring focus:ring-indigo-500 focus:ring-opacity-20 shadow-sm transition-colors">
-                            <option value="">-- Seleccione un Pilón --</option>
-                            @foreach($pilons as $pilon)
-                                <option value="{{ $pilon->id }}" {{ old('pilon_id') == $pilon->id ? 'selected' : '' }}>
-                                    {{ $pilon->number ?? ('Pilón #' . $pilon->id) }}
-                                </option>
-                            @endforeach
-                        </select>
-                        @error('pilon_id')
-                            <p class="mt-2 text-sm text-red-600">{{ $message }}</p>
-                        @enderror
+
+                    <input type="hidden"
+                           name="lots_reception_id"
+                           id="lots_reception_id_sync"
+                           value="{{ old('lots_reception_id', old('lot_reception_id')) }}">
+                    <input type="hidden"
+                           name="pounds"
+                           id="pounds_sync"
+                           value="{{ old('pounds', old('pounds_contributed')) }}">
+
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                        <div>
+                            <label for="pilon_id" class="block text-xs font-bold uppercase tracking-wider mb-2" style="color: #181A18;">
+                                PILÓN DESTINO
+                            </label>
+                            <select name="pilon_id"
+                                    id="pilon_id"
+                                    required
+                                    class="w-full px-4 py-2.5 text-sm rounded-xl border focus:outline-none transition"
+                                    style="background-color: #FFFFFF; border-color: #DEC994; color: #181A18;">
+                                <option value="">Selecciona un pilón...</option>
+                                @foreach ($pilons ?? [] as $pilon)
+                                    <option value="{{ $pilon->id }}" {{ old('pilon_id') == $pilon->id ? 'selected' : '' }}>
+                                        {{ $pilon->number ?? ('Pilón #' . $pilon->id) }} — {{ number_format((float) ($pilon->weight ?? 0), 2) }} Lbs
+                                    </option>
+                                @endforeach
+                            </select>
+                            @error('pilon_id')
+                                <p class="mt-1.5 text-xs font-semibold" style="color: #B91C1C;">{{ $message }}</p>
+                            @enderror
+                        </div>
+
+                        <div>
+                            <label for="lot_reception_id" class="block text-xs font-bold uppercase tracking-wider mb-2" style="color: #181A18;">
+                                LOTE DE RECEPCIÓN
+                            </label>
+                            <select name="lot_reception_id"
+                                    id="lot_reception_id"
+                                    required
+                                    onchange="document.getElementById('lots_reception_id_sync').value = this.value;"
+                                    class="w-full px-4 py-2.5 text-sm rounded-xl border focus:outline-none transition"
+                                    style="background-color: #FFFFFF; border-color: #DEC994; color: #181A18;">
+                                <option value="">Selecciona un lote...</option>
+                                @foreach ($lotsReceptions ?? ($lots_receptions ?? []) as $lote)
+                                    @php
+                                        $etiquetaLote = $lote->lot_number ?? $lote->code ?? ('Lote #' . str_pad($lote->id, 2, '0', STR_PAD_LEFT));
+                                    @endphp
+                                    <option value="{{ $lote->id }}" {{ old('lot_reception_id', old('lots_reception_id')) == $lote->id ? 'selected' : '' }}>
+                                        {{ $etiquetaLote }} @if(!empty($lote->producer)) · {{ $lote->producer }} @endif
+                                    </option>
+                                @endforeach
+                            </select>
+                            @error('lot_reception_id')
+                                <p class="mt-1.5 text-xs font-semibold" style="color: #B91C1C;">{{ $message }}</p>
+                            @enderror
+                            @error('lots_reception_id')
+                                <p class="mt-1.5 text-xs font-semibold" style="color: #B91C1C;">{{ $message }}</p>
+                            @enderror
+                        </div>
                     </div>
 
-                    <div class="mb-6">
-                        <label for="lots_reception_id" class="block text-sm font-medium text-gray-700 mb-2">Lote de Recepción (Origen)</label>
-                        <select id="lots_reception_id" name="lots_reception_id" class="w-full rounded-xl border-gray-300 focus:border-indigo-500 focus:ring focus:ring-indigo-500 focus:ring-opacity-20 shadow-sm transition-colors">
-                            <option value="">-- Seleccione un Lote --</option>
-                            @foreach($lots_receptions as $lots_reception)
-                                <option value="{{ $lots_reception->id }}" {{ old('lots_reception_id') == $lots_reception->id ? 'selected' : '' }}>
-                                    {{ $lots_reception->lot_number ?? $lots_reception->code ?? ('Lote #' . $lots_reception->id) }}
-                                </option>
-                            @endforeach
-                        </select>
-                        @error('lots_reception_id')
-                            <p class="mt-2 text-sm text-red-600">{{ $message }}</p>
-                        @enderror
-                    </div>
-
-                    <div class="mb-6">
-                        <label for="pounds_contributed" class="block text-sm font-medium text-gray-700 mb-2">Libras Aportadas</label>
-                        <input type="number" step="0.01" id="pounds_contributed" name="pounds_contributed" value="{{ old('pounds_contributed') }}" class="w-full rounded-xl border-gray-300 focus:border-indigo-500 focus:ring focus:ring-indigo-500 focus:ring-opacity-20 shadow-sm transition-colors" placeholder="Ej. 1200.50">
+                    <div>
+                        <label for="pounds_contributed" class="block text-xs font-bold uppercase tracking-wider mb-2" style="color: #181A18;">
+                            LIBRAS APORTADAS
+                        </label>
+                        <div class="relative">
+                            <input type="number"
+                                   step="0.01"
+                                   min="0.01"
+                                   name="pounds_contributed"
+                                   id="pounds_contributed"
+                                   value="{{ old('pounds_contributed', old('pounds')) }}"
+                                   required
+                                   oninput="document.getElementById('pounds_sync').value = this.value;"
+                                   placeholder="0.00"
+                                   class="w-full px-4 py-2.5 pr-12 text-sm rounded-xl border focus:outline-none transition"
+                                   style="background-color: #FFFFFF; border-color: #DEC994; color: #181A18;">
+                            <span class="absolute inset-y-0 right-4 flex items-center text-xs font-semibold" style="color: #8A7430;">
+                                lb
+                            </span>
+                        </div>
                         @error('pounds_contributed')
-                            <p class="mt-2 text-sm text-red-600">{{ $message }}</p>
+                            <p class="mt-1.5 text-xs font-semibold" style="color: #B91C1C;">{{ $message }}</p>
+                        @enderror
+                        @error('pounds')
+                            <p class="mt-1.5 text-xs font-semibold" style="color: #B91C1C;">{{ $message }}</p>
                         @enderror
                     </div>
 
-                    <div class="flex items-center justify-end gap-4 mt-8 pt-6 border-t border-gray-100">
-                        <a href="{{ route('pilon_origins.index') }}" class="inline-flex items-center px-4 py-2 bg-white border border-gray-300 rounded-xl font-semibold text-xs text-gray-700 uppercase tracking-widest shadow-sm hover:bg-gray-50 transition ease-in-out duration-150">
+                    <div class="pt-5 border-t flex items-center justify-end gap-3" style="border-color: #DEC994;">
+                        <a href="{{ route('pilon_origins.index') }}"
+                           class="px-5 py-2.5 rounded-xl text-sm font-semibold border transition hover:opacity-90"
+                           style="background-color: #F5E9C6; border-color: #DEC994; color: #181A18;">
                             Cancelar
                         </a>
-                        <button type="submit" class="inline-flex items-center px-4 py-2 bg-indigo-600 border border-transparent rounded-xl font-semibold text-xs text-white uppercase tracking-widest hover:bg-indigo-700 focus:bg-indigo-700 active:bg-indigo-900 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:ring-offset-2 transition ease-in-out duration-150 shadow-lg shadow-indigo-500/30">
+                        <button type="submit"
+                                class="px-6 py-2.5 rounded-xl text-sm font-semibold transition hover:opacity-95 shadow-sm focus:outline-none"
+                                style="background-color: #284B39; color: #FCF8EC;">
                             Guardar Origen
                         </button>
                     </div>
                 </form>
-
             </div>
+
         </div>
     </div>
+
+    <script>
+        const selectLote = document.getElementById('lot_reception_id');
+        const syncLote = document.getElementById('lots_reception_id_sync');
+        if (selectLote && syncLote && selectLote.value) {
+            syncLote.value = selectLote.value;
+        }
+    </script>
 </x-app-layout>

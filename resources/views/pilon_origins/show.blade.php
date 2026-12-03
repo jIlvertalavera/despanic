@@ -1,42 +1,94 @@
 <x-app-layout>
-    <x-slot name="header">
-        <div class="flex items-center justify-between">
-            <h2 class="font-semibold text-2xl text-gray-800 leading-tight tracking-tight">
-                {{ __('Detalles del Origen de Pilón') }}
-            </h2>
-            <a href="{{ route('pilon_origins.index') }}" class="inline-flex items-center px-4 py-2 bg-gray-200 border border-transparent rounded-xl font-semibold text-xs text-gray-800 uppercase tracking-widest hover:bg-gray-300 transition ease-in-out duration-150 shadow-sm">
-                <svg class="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 19l-7-7m0 0l7-7m-7 7h18"></path></svg>
-                Volver a la lista
-            </a>
-        </div>
-    </x-slot>
+    <div class="py-8 px-6 sm:px-8">
+        <div class="max-w-5xl mx-auto space-y-6">
 
-    <div class="py-12">
-        <div class="max-w-2xl mx-auto sm:px-6 lg:px-8">
-            <div class="bg-white overflow-hidden shadow-xl sm:rounded-2xl border border-gray-100 p-8">
-                
-                <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
-                    <div class="md:col-span-2 border-b border-gray-100 pb-6">
-                        <h3 class="text-sm font-medium text-gray-500 uppercase tracking-wider mb-2">Pilón Destino</h3>
-                        <span class="inline-flex items-center px-3 py-1 rounded-full text-sm font-medium bg-amber-100 text-amber-800">
-                            {{ $pilon_origin->pilons->number ?? $pilon_origin->pilon->number ?? ('Pilón #' . $pilon_origin->pilon_id) }}
-                        </span>
-                    </div>
+            <div class="flex items-center justify-between gap-4">
+                <div>
+                    <p class="text-xs font-bold uppercase tracking-widest" style="color: #8A7430;">
+                        ÁREA 02 · FERMENTACIÓN EN PILONES
+                    </p>
+                    <h2 class="font-bold text-3xl tracking-tight mt-0.5" style="color: #181A18;">
+                        {{ __('Detalle de Origen de Pilón') }}
+                    </h2>
+                </div>
+                <a href="{{ route('pilon_origins.index') }}"
+                   class="text-sm font-semibold hover:underline transition"
+                   style="color: #181A18;">
+                    ← Volver
+                </a>
+            </div>
 
-                    <div>
-                        <h3 class="text-sm font-medium text-gray-500 uppercase tracking-wider mb-2">Lote de Recepción (Origen)</h3>
-                        <span class="inline-flex items-center px-3 py-1 rounded-full text-sm font-medium bg-blue-100 text-blue-800">
-                            {{ $pilon_origin->lots_reception->lot_number ?? $pilon_origin->lots_reception->code ?? ('Lote #' . $pilon_origin->lots_reception_id) }}
-                        </span>
-                    </div>
+            @php
+                $pilonNombre = $pilon_origin->pilons->number ?? $pilon_origin->pilon->number ?? ('Pilón #' . $pilon_origin->pilon_id);
+                $loteNombre = $pilon_origin->lots_reception->lot_number ?? $pilon_origin->lots_reception->code ?? ('Lote #' . $pilon_origin->lot_reception_id);
+            @endphp
 
-                    <div>
-                        <h3 class="text-sm font-medium text-gray-500 uppercase tracking-wider mb-2">Libras Aportadas</h3>
-                        <p class="text-xl font-bold text-gray-900">{{ number_format($pilon_origin->pounds_contributed, 2) }} <span class="text-sm text-gray-500 font-normal">lbs</span></p>
-                    </div>
+            <div class="overflow-hidden rounded-3xl border shadow-sm"
+                 style="background-color: #FCF8EC; border-color: #DEC994;">
+
+                <div class="px-7 py-4 flex items-center justify-between"
+                     style="background-color: #284B39; color: #FCF8EC;">
+                    <span class="text-xs font-bold uppercase tracking-widest">
+                        INFORMACIÓN DE ORIGEN #{{ str_pad($pilon_origin->id, 2, '0', STR_PAD_LEFT) }}
+                    </span>
+                    <span class="text-xs font-bold uppercase tracking-widest opacity-90">
+                        DESPANIC S.A.
+                    </span>
                 </div>
 
+                <div class="p-7 sm:p-8 space-y-6">
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                        <div class="p-4 rounded-2xl border"
+                             style="background-color: #FFFFFF; border-color: #DEC994;">
+                            <p class="text-xs font-bold uppercase tracking-wider" style="color: #8A7430;">
+                                PILÓN DESTINO
+                            </p>
+                            <p class="mt-1.5 text-base font-bold" style="color: #181A18;">
+                                {{ $pilonNombre }}
+                            </p>
+                        </div>
+
+                        <div class="p-4 rounded-2xl border"
+                             style="background-color: #FFFFFF; border-color: #DEC994;">
+                            <p class="text-xs font-bold uppercase tracking-wider" style="color: #8A7430;">
+                                LOTE DE RECEPCIÓN
+                            </p>
+                            <p class="mt-1.5 text-base font-bold" style="color: #181A18;">
+                                {{ $loteNombre }}
+                                @if (!empty($pilon_origin->lots_reception->producer))
+                                    <span class="text-sm font-semibold" style="color: #3B5E4B;">
+                                        · {{ $pilon_origin->lots_reception->producer }}
+                                    </span>
+                                @endif
+                            </p>
+                        </div>
+                    </div>
+
+                    <div class="p-4 rounded-2xl border"
+                         style="background-color: #FFFFFF; border-color: #DEC994;">
+                        <p class="text-xs font-bold uppercase tracking-wider" style="color: #8A7430;">
+                            LIBRAS APORTADAS
+                        </p>
+                        <p class="mt-1.5 text-lg font-extrabold" style="color: #284B39;">
+                            {{ number_format((float) $pilon_origin->pounds_contributed, 2) }} lb
+                        </p>
+                    </div>
+
+                    <div class="pt-5 border-t flex items-center justify-end gap-3" style="border-color: #DEC994;">
+                        <a href="{{ route('pilon_origins.index') }}"
+                           class="px-5 py-2.5 rounded-xl text-sm font-semibold border transition hover:opacity-90"
+                           style="background-color: #F5E9C6; border-color: #DEC994; color: #181A18;">
+                            Volver al listado
+                        </a>
+                        <a href="{{ route('pilon_origins.edit', $pilon_origin->id) }}"
+                           class="px-6 py-2.5 rounded-xl text-sm font-semibold transition hover:opacity-95 shadow-sm"
+                           style="background-color: #284B39; color: #FCF8EC;">
+                            Editar Registro
+                        </a>
+                    </div>
+                </div>
             </div>
+
         </div>
     </div>
 </x-app-layout>

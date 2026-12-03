@@ -13,9 +13,8 @@ class PilonRequest extends FormRequest
 
     public function rules(): array
     {
-
         return [
-            'number' => 'string|required|min:2|max:50|unique:pilons,number,' . $this->route('pilon'),
+            'number' => 'nullable|string|min:2|max:50|unique:pilons,number,' . $this->route('pilon'),
             'weight' => 'numeric|required|min:0',
             'assembly_date' => 'date|required',
             'status' => 'string|nullable|min:3|max:50',
@@ -26,7 +25,6 @@ class PilonRequest extends FormRequest
     {
         return [
             'number.string' => 'El número de pilón solo permite caracteres.',
-            'number.required' => 'El número de pilón es requerido.',
             'number.min' => 'El mínimo de caracteres es 2.',
             'number.max' => 'El máximo de caracteres es 50.',
             'number.unique' => 'Este número de pilón ya está registrado en el sistema.',

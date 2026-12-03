@@ -1,47 +1,91 @@
 <x-app-layout>
-    <x-slot name="header">
-        <div class="flex items-center justify-between">
-            <h2 class="font-semibold text-2xl text-gray-800 leading-tight tracking-tight">
-                {{ __('Ver Detalle de Lote') }}
-            </h2>
-            <a href="{{ route('lots_details.index') }}" class="inline-flex items-center px-4 py-2 bg-gray-200 border border-transparent rounded-xl font-semibold text-xs text-gray-800 uppercase tracking-widest hover:bg-gray-300 transition ease-in-out duration-150 shadow-sm">
-                <svg class="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 19l-7-7m0 0l7-7m-7 7h18"></path></svg>
-                Volver a la lista
-            </a>
-        </div>
-    </x-slot>
+    <div class="py-8 px-6 sm:px-8 min-h-screen" style="background-color: #EDE0B8;">
+        <div class="max-w-5xl mx-auto space-y-6">
 
-    <div class="py-12">
-        <div class="max-w-2xl mx-auto sm:px-6 lg:px-8">
-            <div class="bg-white overflow-hidden shadow-xl sm:rounded-2xl border border-gray-100 p-8">
-                
-                <div class="mb-6 border-b border-gray-100 pb-6">
-                    <h3 class="text-sm font-medium text-gray-500 uppercase tracking-wider mb-2">Recepción de Lote</h3>
-                    <span class="inline-flex items-center px-3 py-1 rounded-full text-sm font-medium bg-blue-100 text-blue-800">
-                        {{ $lot_detail->lots_reception->lot_number ?? $lot_detail->lots_reception->code ?? ('Recepción #' . $lot_detail->lots_reception_id) }}
+            <div class="flex items-start justify-between gap-4">
+                <div>
+                    <p class="text-xs font-bold uppercase tracking-widest" style="color: #C59B27;">
+                        ÁREA 01 · RECEPCIÓN DE MATERIA PRIMA
+                    </p>
+                    <h2 class="font-bold text-3xl tracking-tight mt-0.5" style="color: #2d5743;">
+                        {{ __('Detalle de Lote') }}
+                    </h2>
+                </div>
+                <div class="flex items-center gap-4 pt-2">
+                    <a href="{{ route('lots_details.edit', $lot_detail->id) }}"
+                       class="px-4 py-2 rounded-xl text-xs font-bold transition hover:opacity-95 shadow-sm"
+                       style="background-color: #2d5743; color: #F6EBCB;">
+                        Editar
+                    </a>
+                    <a href="{{ route('lots_details.index') }}"
+                       class="text-sm font-semibold hover:underline transition"
+                       style="color: #3A5A40;">
+                        ← Volver
+                    </a>
+                </div>
+            </div>
+
+            <div class="overflow-hidden rounded-3xl shadow-md border" style="background-color: #F6EBCB; border-color: #D4C392;">
+
+                <div class="px-7 py-4 flex items-center justify-between" style="background-color: #2d5743;">
+                    <span class="text-xs font-bold uppercase tracking-widest" style="color: #EEDCA6;">
+                        INFORMACIÓN DE DETALLE #{{ str_pad($lot_detail->id, 2, '0', STR_PAD_LEFT) }}
+                    </span>
+                    <span class="text-xs font-bold uppercase tracking-widest text-white/90">
+                        DESPANIC S.A.
                     </span>
                 </div>
 
-                <div class="grid grid-cols-1 md:grid-cols-2 gap-6 mt-6">
+                <div class="p-7 sm:p-8 space-y-6">
+
                     <div>
-                        <h3 class="text-sm font-medium text-gray-500 uppercase tracking-wider mb-2">Número de Corte</h3>
-                        <p class="text-lg font-semibold text-gray-900">{{ $lot_detail->cut_number }}</p>
+                        <p class="text-xs font-bold uppercase tracking-wider mb-2" style="color: #3A5A40;">
+                            RECEPCIÓN DE LOTE
+                        </p>
+                        <span class="inline-flex items-center px-3.5 py-1.5 rounded-full text-sm font-semibold border"
+                              style="background-color: #EEDCA6; border-color: #C59B27; color: #2d5743;">
+                            Recepción #{{ $lot_detail->lots_reception_id }}
+                            @if ($lot_detail->lots_reception)
+                                · {{ $lot_detail->lots_reception->producer }}
+                            @endif
+                        </span>
+                    </div>
+
+                    <hr class="border-t" style="border-color: #DFCFA3;">
+
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-6">
+                        <div>
+                            <p class="text-xs font-bold uppercase tracking-wider mb-1.5" style="color: #3A5A40;">
+                                NÚMERO DE CORTE
+                            </p>
+                            <p class="text-xl font-bold" style="color: #2d5743;">
+                                {{ $lot_detail->cut_number }}
+                            </p>
+                        </div>
+
+                        <div>
+                            <p class="text-xs font-bold uppercase tracking-wider mb-1.5" style="color: #3A5A40;">
+                                LIBRAS
+                            </p>
+                            <p class="text-xl font-bold" style="color: #2d5743;">
+                                {{ number_format((float) $lot_detail->pounds, 2) }}
+                            </p>
+                        </div>
                     </div>
 
                     <div>
-                        <h3 class="text-sm font-medium text-gray-500 uppercase tracking-wider mb-2">Libras</h3>
-                        <p class="text-lg font-semibold text-gray-900">{{ number_format($lot_detail->pounds, 2) }}</p>
-                    </div>
-
-                    <div class="md:col-span-2">
-                        <h3 class="text-sm font-medium text-gray-500 uppercase tracking-wider mb-2">Calidad</h3>
-                        <span class="inline-flex items-center px-3 py-1 rounded-md text-sm font-medium bg-gray-100 text-gray-800">
+                        <p class="text-xs font-bold uppercase tracking-wider mb-2" style="color: #3A5A40;">
+                            CALIDAD
+                        </p>
+                        <span class="inline-flex items-center px-3.5 py-1 rounded-lg text-sm font-semibold border"
+                              style="background-color: #EDE0B8; border-color: #C59B27; color: #2d5743;">
                             {{ $lot_detail->quality }}
                         </span>
                     </div>
-                </div>
 
+                </div>
             </div>
+
         </div>
     </div>
 </x-app-layout>
