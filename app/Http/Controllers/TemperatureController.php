@@ -15,11 +15,11 @@ class TemperatureController extends Controller
     /**
      * Display a listing of the resource.
      */
-    public function index()
-    {
-        $temperatures = Temperature::with("pilon")->get();
-        return view("temperatures.index", compact("temperatures"));
-    }
+public function index()
+{
+    $temperatures = Temperature::with('pilon')->latest()->paginate(10);
+    return view('temperatures.index', compact('temperatures'));
+}
 
     /**
      * Show the form for creating a new resource.

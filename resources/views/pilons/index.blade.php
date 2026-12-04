@@ -1,48 +1,6 @@
 <x-app-layout>
-    <div class="py-8 px-6 sm:px-8 min-h-screen" style="background-color: #F5E9C6;">
+    <div class="py-8 px-6 sm:px-8">
         <div class="max-w-7xl mx-auto space-y-6">
-
-            @if (session('success'))
-                <div id="notificacionExitoPilon"
-                     class="fixed inset-0 z-[9999] flex items-center justify-center p-4 backdrop-blur-md"
-                     style="background-color: rgba(40, 75, 57, 0.28);"
-                     role="alert">
-
-                    <div class="fixed inset-0"
-                         onclick="document.getElementById('notificacionExitoPilon').style.display='none'"
-                         aria-hidden="true"></div>
-
-                    <div class="relative z-10 w-full max-w-md rounded-3xl p-8 text-center shadow-2xl border"
-                         style="background-color: #FCF8EC; border-color: #DEC994;">
-
-                        <div class="mx-auto flex justify-center" style="color: #284B39;">
-                            <svg class="h-14 w-14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                                <polyline points="3 6 5 6 21 6"></polyline>
-                                <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path>
-                                <line x1="10" y1="11" x2="10" y2="17"></line>
-                                <line x1="14" y1="11" x2="14" y2="17"></line>
-                            </svg>
-                        </div>
-
-                        <h3 class="mt-4 text-xl sm:text-2xl font-bold leading-snug" style="color: #181A18;">
-                            {{ session('success') }}
-                        </h3>
-
-                        <p class="mt-2 text-sm" style="color: #3B5E4B;">
-                            El registro ha sido eliminado correctamente del sistema.
-                        </p>
-
-                        <div class="mt-6">
-                            <button type="button"
-                                    onclick="document.getElementById('notificacionExitoPilon').style.display='none'"
-                                    class="px-7 py-2.5 rounded-xl text-sm font-semibold transition hover:opacity-95 shadow-sm focus:outline-none"
-                                    style="background-color: #284B39; color: #FCF8EC;">
-                                Aceptar
-                            </button>
-                        </div>
-                    </div>
-                </div>
-            @endif
 
             <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
                 <div>

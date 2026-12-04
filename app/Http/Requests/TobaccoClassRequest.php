@@ -23,7 +23,7 @@ class TobaccoClassRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'code'=>'string|required|min:3|max:50|unique:tobacco_classes,code,' . $this->route('tobacco_class'),
+            'code'=>'string|required|min:1|max:10000|unique:tobacco_classes,code,' . $this->route('tobacco_class'),
             'name'=>'string|required|min:3|max:100',
             'type'=>'string|required|min:3|max:50',
             'quality_status'=>'string|required|min:3|max:50',
@@ -37,8 +37,8 @@ class TobaccoClassRequest extends FormRequest
 
             'code.string'=>'El codigo solo permite caracteres',
             'code.required'=>'El campo es requerido',
-            'code.min'=>'El minimo de caracteres es 3',
-            'code.max'=>'El maximo de caracteres es 50',
+            'code.min'=>'El minimo de caracteres es 1',
+            'code.max'=>'El maximo de caracteres es 10000',
             'code.unique'=>'El codigo debe ser unico',
 
             'name.string'=>'El nombre solo permite caracteres',

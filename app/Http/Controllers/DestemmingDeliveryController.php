@@ -18,7 +18,7 @@ class DestemmingDeliveryController extends Controller
      */
     public function index()
     {
-        $destemming_deliveries = DestemmingDelivery::with(['destemming_preparation', 'pilon'])->get();
+        $destemming_deliveries = DestemmingDelivery::with(['destemming_preparation', 'pilon'])->orderByDesc('id')->paginate(10);
         return view("destemming_deliveries.index", compact("destemming_deliveries"));
     }
 

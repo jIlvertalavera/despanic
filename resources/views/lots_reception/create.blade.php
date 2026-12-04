@@ -134,7 +134,7 @@
 
                         <button type="submit"
                                 class="px-6 py-2.5 rounded-xl text-sm font-bold transition hover:opacity-95 shadow-sm"
-                                style="background-color: #2d5743; color: #F6EBCB;">
+                                style="background-color: #2d5743; color: #F6EBCB">
                             Guardar
                         </button>
                     </div>

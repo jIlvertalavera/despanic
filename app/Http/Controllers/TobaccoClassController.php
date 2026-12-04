@@ -13,7 +13,7 @@ class TobaccoClassController extends Controller
      */
     public function index()
     {
-        $tobaccoClasses = TobaccoClass::orderByDesc("id")->get();
+        $tobaccoClasses = TobaccoClass::orderByDesc("id")->orderByDesc('id')->paginate(10);
         return view("tobacco_classes.index", compact("tobaccoClasses"));
     }
 

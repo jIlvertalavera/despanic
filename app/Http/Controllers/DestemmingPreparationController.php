@@ -15,11 +15,12 @@ class DestemmingPreparationController extends Controller
     /**
      * Display a listing of the resource.
      */
-    public function index()
-    {
-        $destemming_preparations = DestemmingPreparation::with("pilon")->get();
-        return view("destemming_preparations.index", compact("destemming_preparations"));
-    }
+ public function index()
+{
+    $destemming_preparations = DestemmingPreparation::with('pilon') ->orderByDesc('id') ->paginate(10);
+
+    return view('destemming_preparations.index', compact('destemming_preparations'));
+}
 
     /**
      * Show the form for creating a new resource.

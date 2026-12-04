@@ -1,92 +1,108 @@
 <x-app-layout>
-    <x-slot name="header">
-        <div class="flex items-center justify-between">
-            <h2 class="font-semibold text-2xl text-gray-800 leading-tight tracking-tight">
-                {{ __('Detalle de Clase de Tabaco') }}
-            </h2>
-            <a href="{{ route('tobacco_classes.index') }}" class="inline-flex items-center px-4 py-2 bg-gray-200 border border-transparent rounded-xl font-semibold text-xs text-gray-800 uppercase tracking-widest hover:bg-gray-300 focus:outline-none focus:ring-2 focus:ring-gray-500 focus:ring-offset-2 transition ease-in-out duration-150 shadow-sm">
-                <svg class="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 19l-7-7m0 0l7-7m-7 7h18"></path></svg>
-                Volver a la lista
-            </a>
-        </div>
-    </x-slot>
+    @php
+        $clase = $tobaccoClass ?? $tobacco_class ?? $class ?? null;
+    @endphp
 
-    <div class="py-12">
-        <div class="max-w-2xl mx-auto sm:px-6 lg:px-8">
-            <div class="bg-white overflow-hidden shadow-xl sm:rounded-2xl border border-gray-100 p-8">
-                
-                <div class="mb-6">
-                    <h3 class="text-sm font-medium text-gray-500 uppercase tracking-wider mb-2">Código</h3>
-                    <p class="text-lg font-semibold text-gray-900">{{ $tobaccoClass->code }}</p>
+    <div class="py-8 px-6 sm:px-8">
+        <div class="max-w-5xl mx-auto space-y-6">
+
+            <div class="flex items-center justify-between gap-4">
+                <div>
+                    <p class="text-xs font-bold uppercase tracking-widest" style="color: #8A7430;">
+                        ÁREA 03 · DESPALILLO
+                    </p>
+                    <h2 class="font-bold text-3xl tracking-tight mt-0.5" style="color: #284B39;">
+                        {{ __('Detalle de Clase de Tabaco') }}
+                    </h2>
                 </div>
-
-                <div class="mt-8 border-t border-gray-100 pt-6">
-                    <h3 class="text-sm font-medium text-gray-500 uppercase tracking-wider mb-2">Nombre</h3>
-                    <div class="text-gray-700 bg-gray-50 p-4 rounded-xl border border-gray-100">
-                        {{ $tobaccoClass->name }}
-                    </div>
-                </div>
-
-                <div class="mt-8 border-t border-gray-100 pt-6">
-                    <h3 class="text-sm font-medium text-gray-500 uppercase tracking-wider mb-2">Tipo</h3>
-                    <div class="text-gray-700 bg-gray-50 p-4 rounded-xl border border-gray-100">
-                        {{ $tobaccoClass->type }}
-                    </div>
-                </div>
-
-                <div class="mt-8 border-t border-gray-100 pt-6">
-                    <h3 class="text-sm font-medium text-gray-500 uppercase tracking-wider mb-2">Estado de Calidad</h3>
-                    <div class="text-gray-700 bg-gray-50 p-4 rounded-xl border border-gray-100">
-                        {{ $tobaccoClass->quality_status }}
-                    </div>
-                </div>
-
-                <div class="mt-8 border-t border-gray-100 pt-6">
-                    <h3 class="text-sm font-medium text-gray-500 uppercase tracking-wider mb-2">Tamaño</h3>
-                    <div class="text-gray-700 bg-gray-50 p-4 rounded-xl border border-gray-100">
-                        {{ $tobaccoClass->size }}
-                    </div>
-                </div>
-
-                <div class="flex items-center justify-end gap-4 mt-8 pt-6 border-t border-gray-100">
-                    <form action="{{ route('tobacco_classes.destroy', $tobaccoClass) }}" method="POST" class="inline" id="form-delete-{{ $tobaccoClass->id }}">
-                        @csrf
-                        @method('DELETE')
-                        <button type="button" onclick="confirmarEliminacion({{ $tobaccoClass->id }})" class="inline-flex items-center px-4 py-2 bg-white border border-red-200 rounded-xl font-semibold text-xs text-red-600 uppercase tracking-widest shadow-sm hover:bg-red-50 focus:outline-none focus:ring-2 focus:ring-red-500 focus:ring-offset-2 transition ease-in-out duration-150">
-                            Eliminar
-                        </button>
-                    </form>
-
-                    <a href="{{ route('tobacco_classes.edit', $tobaccoClass) }}" class="inline-flex items-center px-4 py-2 bg-indigo-600 border border-transparent rounded-xl font-semibold text-xs text-white uppercase tracking-widest hover:bg-indigo-700 transition ease-in-out duration-150 shadow-lg shadow-indigo-500/30">
-                        Editar Clase
-                    </a>
-                </div>
-
+                <a href="{{ route('tobacco_classes.index') }}"
+                   class="text-sm font-semibold hover:underline transition"
+                   style="color: #284B39;">
+                    ← Volver
+                </a>
             </div>
+
+            <div class="overflow-hidden rounded-3xl border shadow-sm"
+                 style="background-color: #F8F0D8; border-color: #DEC994;">
+
+                <div class="px-7 py-4 flex items-center justify-between"
+                     style="background-color: #284B39; color: #F6EBCB;">
+                    <span class="text-xs font-bold uppercase tracking-widest">
+                        INFORMACIÓN DE CLASE #{{ str_pad($clase->id, 2, '0', STR_PAD_LEFT) }}
+                    </span>
+                    <span class="text-xs font-bold uppercase tracking-widest opacity-90">
+                        DESPANIC S.A.
+                    </span>
+                </div>
+
+                <div class="p-7 sm:p-8 space-y-6">
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                        <div class="p-4 rounded-2xl border"
+                             style="background-color: #FFFFFF; border-color: #DEC994;">
+                            <p class="text-xs font-bold uppercase tracking-wider" style="color: #8A7430;">
+                                CÓDIGO
+                            </p>
+                            <p class="mt-1.5 text-base font-bold" style="color: #181A18;">
+                                {{ $clase->code }}
+                            </p>
+                        </div>
+
+                        <div class="p-4 rounded-2xl border"
+                             style="background-color: #FFFFFF; border-color: #DEC994;">
+                            <p class="text-xs font-bold uppercase tracking-wider" style="color: #8A7430;">
+                                NOMBRE
+                            </p>
+                            <p class="mt-1.5 text-base font-bold" style="color: #181A18;">
+                                {{ $clase->name }}
+                            </p>
+                        </div>
+
+                        <div class="p-4 rounded-2xl border"
+                             style="background-color: #FFFFFF; border-color: #DEC994;">
+                            <p class="text-xs font-bold uppercase tracking-wider" style="color: #8A7430;">
+                                TIPO
+                            </p>
+                            <p class="mt-1.5 text-base font-bold" style="color: #181A18;">
+                                {{ $clase->type }}
+                            </p>
+                        </div>
+
+                        <div class="p-4 rounded-2xl border"
+                             style="background-color: #FFFFFF; border-color: #DEC994;">
+                            <p class="text-xs font-bold uppercase tracking-wider" style="color: #8A7430;">
+                                CALIDAD
+                            </p>
+                            <p class="mt-1.5 text-base font-bold" style="color: #284B39;">
+                                {{ $clase->quality_status }}
+                            </p>
+                        </div>
+
+                        <div class="md:col-span-2 p-4 rounded-2xl border"
+                             style="background-color: #FFFFFF; border-color: #DEC994;">
+                            <p class="text-xs font-bold uppercase tracking-wider" style="color: #8A7430;">
+                                TAMAÑO
+                            </p>
+                            <p class="mt-1.5 text-base font-bold" style="color: #181A18;">
+                                {{ $clase->size }}
+                            </p>
+                        </div>
+                    </div>
+
+                    <div class="pt-5 border-t flex items-center justify-end gap-3" style="border-color: #DEC994;">
+                        <a href="{{ route('tobacco_classes.index') }}"
+                           class="px-5 py-2.5 rounded-xl text-sm font-semibold border transition hover:opacity-90"
+                           style="background-color: #EEDCA6; border-color: #C59B27; color: #284B39;">
+                            Volver al listado
+                        </a>
+                        <a href="{{ route('tobacco_classes.edit', $clase) }}"
+                           class="px-6 py-2.5 rounded-xl text-sm font-semibold transition hover:opacity-95 shadow-sm"
+                           style="background-color: #284B39; color: #FCF8EC;">
+                            Editar Registro
+                        </a>
+                    </div>
+                </div>
+            </div>
+
         </div>
     </div>
-
-    <script>
-        function confirmarEliminacion(id) {
-            Swal.fire({
-                title: '¿Eliminar de forma permanente?',
-                text: "Esta acción no se puede deshacer.",
-                icon: 'warning',
-                showCancelButton: true,
-                confirmButtonColor: '#4f46e5',
-                cancelButtonColor: '#ef4444',
-                confirmButtonText: 'Sí, eliminar',
-                cancelButtonText: 'Cancelar',
-                background: '#1e293b',
-                color: '#ffffff',
-                customClass: {
-                    popup: 'rounded-2xl border border-gray-700'
-                }
-            }).then((result) => {
-                if (result.isConfirmed) {
-                    document.getElementById('form-delete-' + id).submit();
-                }
-            })
-        }
-    </script>
 </x-app-layout>

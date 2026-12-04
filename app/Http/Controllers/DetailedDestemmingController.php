@@ -18,7 +18,8 @@ class DetailedDestemmingController extends Controller
      */
     public function index()
     {
-        $detailed_destemmings = DetailedDestemming::with(['destemming_delivery', 'tobacco_class'])->get();
+        $detailed_destemmings = DetailedDestemming::with(['destemming_delivery', 'tobacco_class'])->orderByDesc('id')->paginate(10);
+
         return view("detailed_destemmings.index", compact("detailed_destemmings"));
     }
 

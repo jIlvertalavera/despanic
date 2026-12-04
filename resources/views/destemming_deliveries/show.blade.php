@@ -1,55 +1,106 @@
 <x-app-layout>
-    <x-slot name="header">
-        <div class="flex items-center justify-between">
-            <h2 class="font-semibold text-2xl text-gray-800 dark:text-gray-100 leading-tight tracking-tight">
-                {{ __('Detalles de la Entrega de Despalillo') }}
-            </h2>
-            <a href="{{ route('destemming_deliveries.index') }}" class="inline-flex items-center px-4 py-2 bg-gray-200 dark:bg-gray-700 border border-transparent rounded-xl font-semibold text-xs text-gray-800 dark:text-gray-200 uppercase tracking-widest hover:bg-gray-300 dark:hover:bg-gray-600 transition ease-in-out duration-150 shadow-sm">
-                <svg class="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 19l-7-7m0 0l7-7m-7 7h18"></path></svg>
-                Volver a la lista
-            </a>
-        </div>
-    </x-slot>
+    @php
+        $entrega = $destemming_delivery ?? $destemmingDelivery ?? $delivery ?? $deliveries ?? $destemming_deliveries ?? null;
+        $pilonNombre = $entrega->pilon->number ?? ('Pilón #' . $entrega->pilon_id);
+        $prepTexto = 'Prep #' . $entrega->destemming_preparation_id;
+        if ($entrega->destemming_preparation && !empty($entrega->destemming_preparation->wet_date)) {
+            $prepTexto .= ' (' . \Carbon\Carbon::parse($entrega->destemming_preparation->wet_date)->format('d/m/Y') . ')';
+        }
+        $fechaEntrega = !empty($entrega->delivery_date)
+            ? \Carbon\Carbon::parse($entrega->delivery_date)->format('d/m/Y')
+            : '—';
+    @endphp
 
-    <div class="py-12">
-        <div class="max-w-2xl mx-auto sm:px-6 lg:px-8">
-            <div class="bg-white dark:bg-gray-800 overflow-hidden shadow-xl sm:rounded-2xl border border-gray-100 dark:border-gray-700 p-8">
-                
-                <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
-                    <div class="md:col-span-2 border-b border-gray-100 dark:border-gray-700 pb-6">
-                        <h3 class="text-sm font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider mb-2">Pilón de Destino</h3>
-                        <span class="inline-flex items-center px-3 py-1 rounded-full text-sm font-medium bg-amber-100 text-amber-800 dark:bg-amber-900/30 dark:text-amber-400">
-                            {{ $destemming_delivery->pilon->number ?? ('Pilón #' . $destemming_delivery->pilon_id) }}
-                        </span>
-                    </div>
+    <div class="py-8 px-6 sm:px-8">
+        <div class="max-w-5xl mx-auto space-y-6">
 
-                    <div class="md:col-span-2 border-b border-gray-100 dark:border-gray-700 pb-6">
-                        <h3 class="text-sm font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider mb-2">Preparación de Despalillo</h3>
-                        <div class="bg-gray-50 dark:bg-gray-900/50 p-4 rounded-xl border border-gray-100 dark:border-gray-700 flex flex-col space-y-2">
-                            <span class="text-sm font-semibold text-gray-900 dark:text-white">ID de Preparación: <span class="font-normal">#{{ $destemming_delivery->destemming_preparation_id }}</span></span>
-                            @if($destemming_delivery->destemming_preparation)
-                                <span class="text-sm font-semibold text-gray-900 dark:text-white">Fecha de Mojada: <span class="font-normal">{{ \Carbon\Carbon::parse($destemming_delivery->destemming_preparation->wet_date)->format('d/m/Y') }}</span></span>
-                                <span class="text-sm font-semibold text-gray-900 dark:text-white">Libras Entrantes de Prep: <span class="font-normal">{{ number_format($destemming_delivery->destemming_preparation->pound_entry, 2) }} lbs</span></span>
-                            @endif
+            <div class="flex items-center justify-between gap-4">
+                <div>
+                    <p class="text-xs font-bold uppercase tracking-widest" style="color: #8A7430;">
+                        ÁREA 03 · DESPALILLO
+                    </p>
+                    <h2 class="font-bold text-3xl tracking-tight mt-0.5" style="color: #284B39;">
+                        {{ __('Detalle de Entrega') }}
+                    </h2>
+                </div>
+                <a href="{{ route('destemming_deliveries.index') }}"
+                   class="text-sm font-semibold hover:underline transition"
+                   style="color: #284B39;">
+                    ← Volver
+                </a>
+            </div>
+
+            <div class="overflow-hidden rounded-3xl border shadow-sm"
+                 style="background-color: #F8F0D8; border-color: #DEC994;">
+
+                <div class="px-7 py-4 flex items-center justify-between"
+                     style="background-color: #284B39; color: #F6EBCB;">
+                    <span class="text-xs font-bold uppercase tracking-widest">
+                        INFORMACIÓN DE ENTREGA #{{ str_pad($entrega->id, 2, '0', STR_PAD_LEFT) }}
+                    </span>
+                    <span class="text-xs font-bold uppercase tracking-widest opacity-90">
+                        DESPANIC S.A.
+                    </span>
+                </div>
+
+                <div class="p-7 sm:p-8 space-y-6">
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                        <div class="p-4 rounded-2xl border"
+                             style="background-color: #FFFFFF; border-color: #DEC994;">
+                            <p class="text-xs font-bold uppercase tracking-wider" style="color: #8A7430;">
+                                PILÓN
+                            </p>
+                            <p class="mt-1.5 text-base font-bold" style="color: #181A18;">
+                                {{ $pilonNombre }}
+                            </p>
+                        </div>
+
+                        <div class="p-4 rounded-2xl border"
+                             style="background-color: #FFFFFF; border-color: #DEC994;">
+                            <p class="text-xs font-bold uppercase tracking-wider" style="color: #8A7430;">
+                                PREPARACIÓN (DESPALILLO)
+                            </p>
+                            <p class="mt-1.5 text-base font-bold" style="color: #181A18;">
+                                {{ $prepTexto }}
+                            </p>
+                        </div>
+
+                        <div class="p-4 rounded-2xl border"
+                             style="background-color: #FFFFFF; border-color: #DEC994;">
+                            <p class="text-xs font-bold uppercase tracking-wider" style="color: #8A7430;">
+                                FECHA DE ENTREGA
+                            </p>
+                            <p class="mt-1.5 text-base font-bold" style="color: #181A18;">
+                                {{ $fechaEntrega }}
+                            </p>
+                        </div>
+
+                        <div class="p-4 rounded-2xl border"
+                             style="background-color: #FFFFFF; border-color: #DEC994;">
+                            <p class="text-xs font-bold uppercase tracking-wider" style="color: #8A7430;">
+                                BOLSAS ENTREGADAS
+                            </p>
+                            <p class="mt-1.5 text-lg font-extrabold" style="color: #284B39;">
+                                {{ number_format((int) $entrega->bags_delivered, 0, '.', ',') }} {{ (int) $entrega->bags_delivered === 1 ? 'bolsa' : 'bolsas' }}
+                            </p>
                         </div>
                     </div>
 
-                    <div class="mt-4">
-                        <h3 class="text-sm font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider mb-2">Fecha de Entrega</h3>
-                        <p class="text-lg font-semibold text-gray-900 dark:text-white">
-                            {{ \Carbon\Carbon::parse($destemming_delivery->delivery_date)->format('d \d\e F \d\e Y') }}
-                        </p>
-                    </div>
-
-                    <div class="mt-4">
-                        <h3 class="text-sm font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider mb-2">Bolsas Entregadas</h3>
-                        <p class="text-2xl font-bold text-indigo-600 dark:text-indigo-400">
-                            {{ $destemming_delivery->bags_delivered }} <span class="text-sm text-gray-500 font-normal">bolsas</span>
-                        </p>
+                    <div class="pt-5 border-t flex items-center justify-end gap-3" style="border-color: #DEC994;">
+                        <a href="{{ route('destemming_deliveries.index') }}"
+                           class="px-5 py-2.5 rounded-xl text-sm font-semibold border transition hover:opacity-90"
+                           style="background-color: #EEDCA6; border-color: #C59B27; color: #284B39;">
+                            Volver al listado
+                        </a>
+                        <a href="{{ route('destemming_deliveries.edit', $entrega->id) }}"
+                           class="px-6 py-2.5 rounded-xl text-sm font-semibold transition hover:opacity-95 shadow-sm"
+                           style="background-color: #284B39; color: #FCF8EC;">
+                            Editar Registro
+                        </a>
                     </div>
                 </div>
-
             </div>
+
         </div>
     </div>
 </x-app-layout>

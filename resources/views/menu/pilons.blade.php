@@ -13,7 +13,7 @@
 
         $totalLibras = 0;
         if ($hasPilons) {
-            foreach (['total_pounds', 'pounds', 'weight', 'initial_weight', 'quantity'] as $colPeso) {
+            foreach (['weight', 'total_pounds', 'pounds', 'initial_weight', 'quantity'] as $colPeso) {
                 if (\Illuminate\Support\Facades\Schema::hasColumn('pilons', $colPeso)) {
                     $totalLibras = (float) \Illuminate\Support\Facades\DB::table('pilons')->sum($colPeso);
                     break;
@@ -30,42 +30,49 @@
 
         $tempsCount = $hasTemps ? (int) \Illuminate\Support\Facades\DB::table('temperatures')->count() : 0;
 
-        $tempValues = $tempsRows->map(function ($t) {
-            foreach (['temperature', 'temp', 'celsius', 'value', 'reading'] as $colTemp) {
+        $obtenerTemp = function ($t) {
+            foreach (['temperature_fahrenheit', 'temperature', 'temp', 'celsius', 'value', 'reading'] as $colTemp) {
                 if (isset($t->$colTemp) && is_numeric($t->$colTemp)) {
                     return (float) $t->$colTemp;
                 }
             }
             return null;
-        })->filter(fn($v) => $v !== null);
+        };
 
+        $obtenerCodigoPilon = function ($row) use ($pilonesRows) {
+            if (!empty($row->pilon_code)) {
+                return trim((string) $row->pilon_code);
+            }
+            if (!empty($row->code)) {
+                return trim((string) $row->code);
+            }
+            if (isset($row->pilon_id)) {
+                $pilonRel = $pilonesRows->firstWhere('id', $row->pilon_id);
+                if ($pilonRel) {
+                    return trim((string) (
+                        $pilonRel->number
+                        ?? $pilonRel->code
+                        ?? $pilonRel->pilon_code
+                        ?? ('Pilón #' . $pilonRel->id)
+                    ));
+                }
+                return 'Pilón #' . $row->pilon_id;
+            }
+            return trim((string) ($row->number ?? ('Pilón #' . ($row->id ?? 1))));
+        };
+
+        $tempValues = $tempsRows->map($obtenerTemp)->filter(fn($v) => $v !== null);
         $tempPromedio = $tempValues->count() > 0 ? round($tempValues->avg(), 1) : 0;
 
         $listaPilonesCodigo = $pilonesRows->map(function ($p) {
-            return $p->code ?? $p->pilon_code ?? ('PIL-' . str_pad($p->pilon_number ?? $p->id, 3, '0', STR_PAD_LEFT));
-        })->unique()->values();
+            return trim((string) ($p->number ?? $p->code ?? $p->pilon_code ?? ('Pilón #' . $p->id)));
+        })->filter()->unique()->values();
 
-        $lecturasChart = $tempsRows->map(function ($t) use ($pilonesRows) {
-            $tempVal = 0;
-            foreach (['temperature', 'temp', 'celsius', 'value', 'reading'] as $colTemp) {
-                if (isset($t->$colTemp) && is_numeric($t->$colTemp)) {
-                    $tempVal = (float) $t->$colTemp;
-                    break;
-                }
-            }
+        $lecturasChart = $tempsRows->map(function ($t) use ($obtenerTemp, $obtenerCodigoPilon) {
+            $tempVal = $obtenerTemp($t) ?? 0;
+            $codigoPilon = $obtenerCodigoPilon($t);
 
-            $codigoPilon = $t->pilon_code ?? null;
-            if (!$codigoPilon && isset($t->pilon_id)) {
-                $pilonRel = $pilonesRows->firstWhere('id', $t->pilon_id);
-                if ($pilonRel) {
-                    $codigoPilon = $pilonRel->code ?? $pilonRel->pilon_code ?? ('PIL-' . str_pad($pilonRel->pilon_number ?? $pilonRel->id, 3, '0', STR_PAD_LEFT));
-                }
-            }
-            if (!$codigoPilon) {
-                $codigoPilon = 'PIL-' . str_pad($t->pilon_id ?? 1, 3, '0', STR_PAD_LEFT);
-            }
-
-            $fechaRaw = $t->recorded_at ?? $t->date ?? $t->created_at ?? now();
+            $fechaRaw = $t->date_time ?? $t->recorded_at ?? $t->date ?? $t->created_at ?? now();
             try {
                 $cFecha = \Carbon\Carbon::parse($fechaRaw);
             } catch (\Throwable $e) {
@@ -76,9 +83,16 @@
                 'pilon'       => $codigoPilon,
                 'temperatura' => $tempVal,
                 'fecha_corta' => $cFecha->format('d/m'),
-                'detalle'     => $cFecha->format('d/m/Y, H:i:s') . ' · ' . $tempVal . ' °C',
+                'detalle'     => $cFecha->format('d/m/Y, H:i:s') . ' · ' . number_format($tempVal, 2) . ' °F',
             ];
         })->values();
+
+        $pilonesConLecturas = $lecturasChart->pluck('pilon')->filter()->unique()->values();
+        $opcionesSelectPilon = $pilonesConLecturas->isNotEmpty()
+            ? $pilonesConLecturas->merge($listaPilonesCodigo)->unique()->values()
+            : $listaPilonesCodigo;
+
+        $pilonInicial = $pilonesConLecturas->first() ?? $listaPilonesCodigo->first() ?? '';
 
         $ultimosPorPilon = $lecturasChart->groupBy('pilon')->map(function ($items, $pilonCodigo) {
             $primero = $items->first();
@@ -86,26 +100,17 @@
             return [
                 'pilon'       => $pilonCodigo,
                 'temperatura' => $tempActual,
-                'alta'        => $tempActual >= 55,
+                'alta'        => $tempActual >= 100,
             ];
         })->values();
 
         $pilonesSobreReferencia = $ultimosPorPilon->where('alta', true)->count();
 
         $bitacoraEventos = $hasEvents
-            ? \Illuminate\Support\Facades\DB::table('events')->orderByDesc('id')->limit(5)->get()->map(function ($ev) use ($pilonesRows) {
-                $codigoPilon = $ev->pilon_code ?? null;
-                if (!$codigoPilon && isset($ev->pilon_id)) {
-                    $pilonRel = $pilonesRows->firstWhere('id', $ev->pilon_id);
-                    if ($pilonRel) {
-                        $codigoPilon = $pilonRel->code ?? $pilonRel->pilon_code ?? ('PIL-' . str_pad($pilonRel->pilon_number ?? $pilonRel->id, 3, '0', STR_PAD_LEFT));
-                    }
-                }
-                if (!$codigoPilon) {
-                    $codigoPilon = 'PIL-' . str_pad($ev->pilon_id ?? 1, 3, '0', STR_PAD_LEFT);
-                }
+            ? \Illuminate\Support\Facades\DB::table('events')->orderByDesc('id')->limit(5)->get()->map(function ($ev) use ($obtenerCodigoPilon) {
+                $codigoPilon = $obtenerCodigoPilon($ev);
 
-                $fechaRaw = $ev->event_date ?? $ev->date ?? $ev->created_at ?? now();
+                $fechaRaw = $ev->date ?? $ev->event_date ?? $ev->created_at ?? now();
                 try {
                     $fechaFmt = \Carbon\Carbon::parse($fechaRaw)->format('d/m, H:i');
                 } catch (\Throwable $e) {
@@ -197,7 +202,7 @@
                         </div>
                         <p class="text-3xl font-bold mt-1.5 text-white">
                             {{ $tempPromedio }}
-                            <span class="text-xs font-normal" style="color: #EEDCA6;">°C</span>
+                            <span class="text-xs font-normal" style="color: #EEDCA6;">°F</span>
                         </p>
                     </div>
 
@@ -247,7 +252,7 @@
                             </p>
 
                             <div class="pt-4 border-t text-xs mb-6 font-semibold" style="border-color: #D4C392; color: #2d5743;">
-                                • {{ $pilonesCount }} pilones en seguimiento
+- {{ $pilonesCount }} pilones en seguimiento
                             </div>
                         </div>
 
@@ -278,7 +283,7 @@
                             </p>
 
                             <div class="pt-4 border-t text-xs mb-6 font-semibold" style="border-color: #D4C392; color: #2d5743;">
-                                • {{ $origenesCount }} lotes de origen vinculados
+- {{ $origenesCount }} lotes de origen vinculados
                             </div>
                         </div>
 
@@ -309,7 +314,7 @@
                             </p>
 
                             <div class="pt-4 border-t text-xs mb-6 font-semibold" style="border-color: #D4C392; color: #2d5743;">
-                                • {{ $eventosCount }} eventos en la bitácora
+- {{ $eventosCount }} eventos en la bitácora
                             </div>
                         </div>
 
@@ -340,7 +345,7 @@
                             </p>
 
                             <div class="pt-4 border-t text-xs mb-6 font-semibold" style="border-color: #D4C392; color: #2d5743;">
-                                • {{ $tempsCount }} lecturas registradas
+- {{ $tempsCount }} lecturas registradas
                             </div>
                         </div>
 
@@ -364,7 +369,7 @@
                             <span>Evolución de temperatura</span>
                         </h3>
                         <p id="subtituloTempPilon" class="text-xs mt-0.5" style="color: #3A5A40;">
-                            Lecturas registradas · {{ $listaPilonesCodigo->first() ?? 'Sin pilón' }}
+                            Lecturas registradas · {{ $pilonInicial ?: 'Sin pilón' }}
                         </p>
                     </div>
 
@@ -373,8 +378,8 @@
                                 onchange="cambiarPilonTemp(this.value)"
                                 class="px-4 py-2 rounded-xl border text-xs font-bold focus:outline-none"
                                 style="background-color: #EEDCA6; border-color: #C59B27; color: #2d5743;">
-                            @forelse ($listaPilonesCodigo as $codPilon)
-                                <option value="{{ $codPilon }}">{{ $codPilon }}</option>
+                            @forelse ($opcionesSelectPilon as $codPilon)
+                                <option value="{{ $codPilon }}" {{ $codPilon === $pilonInicial ? 'selected' : '' }}>{{ $codPilon }}</option>
                             @empty
                                 <option value="">Sin pilones</option>
                             @endforelse
@@ -397,7 +402,7 @@
 
                 <div class="flex items-baseline gap-2">
                     <span id="ultimaTempValor" class="text-4xl font-bold" style="color: #2d5743;">0</span>
-                    <span class="text-xs" style="color: #3A5A40;">°C · Última lectura</span>
+                    <span class="text-xs" style="color: #3A5A40;">°F · Última lectura</span>
                 </div>
 
                 <div class="h-60">
@@ -431,7 +436,7 @@
                                 <span>{{ $itemTemp['pilon'] }}</span>
                             </span>
                             <span class="text-base font-bold" style="color: {{ $itemTemp['alta'] ? '#8A5A10' : '#2d5743' }};">
-                                {{ $itemTemp['temperatura'] }} °C
+                                {{ number_format($itemTemp['temperatura'], 2) }} °F
                             </span>
                         </div>
                     @empty
@@ -442,7 +447,7 @@
                 </div>
 
                 <p class="text-xs pt-1" style="color: #3A5A40;">
-                    {{ $pilonesSobreReferencia }} pilón(es) con lectura ≥ 55 °C. La línea de 55 °C es una referencia visual de ejemplo, no un criterio operativo. Ajusta los controles al protocolo de tu planta.
+                    {{ $pilonesSobreReferencia }} pilón(es) con lectura ≥ 100 °F. La línea de referencia es visual; ajusta los controles al protocolo de tu planta.
                 </p>
             </div>
 
@@ -542,20 +547,30 @@
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
     <script>
         const todasLasLecturas = {{ \Illuminate\Support\Js::from($lecturasChart) }};
-        let pilonActual = document.getElementById('selectPilonTemp')?.value || '';
+        let pilonActual = (document.getElementById('selectPilonTemp')?.value || '').trim();
         let limiteLecturas = 6;
         let chartTemp = null;
 
         function renderizarGraficoTemperatura() {
-            const filtradas = todasLasLecturas
-                .filter(item => !pilonActual || item.pilon === pilonActual)
-                .slice(0, limiteLecturas)
-                .reverse();
+            const pilonNorm = pilonActual.toLowerCase();
+
+            let filtradas = todasLasLecturas.filter(item => {
+                const itemPilon = (item.pilon || '').toString().trim().toLowerCase();
+                return !pilonNorm || itemPilon === pilonNorm;
+            });
+
+            if (filtradas.length === 0 && todasLasLecturas.length > 0) {
+                filtradas = todasLasLecturas;
+            }
+
+            filtradas = filtradas.slice(0, limiteLecturas).reverse();
 
             const ultima = filtradas.length > 0 ? filtradas[filtradas.length - 1] : null;
             document.getElementById('ultimaTempValor').textContent = ultima ? ultima.temperatura : '0';
             document.getElementById('subtituloTempPilon').textContent = `Lecturas registradas · ${pilonActual || 'Sin pilón'}`;
-            document.getElementById('detalleUltimaLecturaTemp').textContent = ultima ? ultima.detalle : 'Sin lecturas térmicas registradas para este pilón.';
+            document.getElementById('detalleUltimaLecturaTemp').textContent = ultima
+                ? ultima.detalle
+                : `Sin lecturas térmicas registradas para ${pilonActual || 'este pilón'}.`;
 
             const canvas = document.getElementById('chartEvolucionTemperatura');
             if (!canvas || typeof Chart === 'undefined') return;
@@ -567,7 +582,7 @@
                 data: {
                     labels: filtradas.map(f => f.fecha_corta),
                     datasets: [{
-                        label: 'Temperatura (°C)',
+                        label: 'Temperatura (°F)',
                         data: filtradas.map(f => f.temperatura),
                         borderColor: '#2d5743',
                         backgroundColor: 'rgba(197, 155, 39, 0.25)',
@@ -592,7 +607,7 @@
         }
 
         function cambiarPilonTemp(nuevoPilon) {
-            pilonActual = nuevoPilon;
+            pilonActual = (nuevoPilon || '').trim();
             renderizarGraficoTemperatura();
         }
 

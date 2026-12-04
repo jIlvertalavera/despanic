@@ -1,100 +1,158 @@
 <x-app-layout>
-    <x-slot name="header">
-        <div class="flex items-center justify-between">
-            <h2 class="font-semibold text-2xl text-gray-800 leading-tight tracking-tight">
-                {{ __('Editar Clase de Tabaco') }}
-            </h2>
-            <a href="{{ route('tobacco_classes.index') }}" class="text-sm text-gray-500 hover:text-indigo-600 transition-colors font-medium">
-                &larr; Volver a la lista
-            </a>
-        </div>
-    </x-slot>
+    @php
+        $clase = $tobaccoClass ?? $tobacco_class ?? $class ?? null;
+    @endphp
 
-    <div class="py-12">
-        <div class="max-w-2xl mx-auto sm:px-6 lg:px-8">
-            <div class="bg-white overflow-hidden shadow-xl sm:rounded-2xl border border-gray-100 p-8">
-                
-                <form action="{{ route('tobacco_classes.update', $tobaccoClass) }}" method="POST" onsubmit="confirmarActualizacion(event)" novalidate>
+    <div class="py-8 px-6 sm:px-8">
+        <div class="max-w-5xl mx-auto space-y-6">
+
+            <div class="flex items-center justify-between gap-4">
+                <div>
+                    <p class="text-xs font-bold uppercase tracking-widest" style="color: #8A7430;">
+                        ÁREA 03 · DESPALILLO
+                    </p>
+                    <h2 class="font-bold text-3xl tracking-tight mt-0.5" style="color: #284B39;">
+                        {{ __('Editar Clase de Tabaco') }}
+                    </h2>
+                </div>
+                <a href="{{ route('tobacco_classes.index') }}"
+                   class="text-sm font-semibold hover:underline transition"
+                   style="color: #284B39;">
+                    ← Volver
+                </a>
+            </div>
+
+            @if ($errors->any())
+                <div class="rounded-2xl border p-4 text-sm"
+                     style="background-color: #FCF8EC; border-color: #B91C1C; color: #991B1B;">
+                    <p class="font-bold mb-1">Revisa los campos del formulario:</p>
+                    <ul class="list-disc list-inside space-y-0.5">
+                        @foreach ($errors->all() as $error)
+                            <li>{{ $error }}</li>
+                        @endforeach
+                    </ul>
+                </div>
+            @endif
+
+            <div class="overflow-hidden rounded-3xl border shadow-sm"
+                 style="background-color: #F8F0D8; border-color: #DEC994;">
+
+                <div class="px-7 py-4 flex items-center justify-between"
+                     style="background-color: #284B39; color: #F6EBCB;">
+                    <span class="text-xs font-bold uppercase tracking-widest">
+                        EDICIÓN DE CLASE #{{ str_pad($clase->id, 2, '0', STR_PAD_LEFT) }}
+                    </span>
+                    <span class="text-xs font-bold uppercase tracking-widest opacity-90">
+                        DESPANIC S.A.
+                    </span>
+                </div>
+
+                <form action="{{ route('tobacco_classes.update', $clase) }}" method="POST" novalidate class="p-7 sm:p-8 space-y-6">
                     @csrf
                     @method('PUT')
-                    
-                    <div class="mb-6">
-                        <label for="code" class="block text-sm font-medium text-gray-700 mb-2">Código</label>
-                        <input type="text" id="code" name="code" value="{{ old('code', $tobaccoClass->code) }}" maxlength="50" class="w-full rounded-xl border-gray-300 focus:border-indigo-500 focus:ring focus:ring-indigo-500 focus:ring-opacity-20 shadow-sm transition-colors" placeholder="Ej. TC-001">
-                        @error('code')
-                            <p class="mt-2 text-sm text-red-600">{{ $message }}</p>
-                        @enderror
+
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                        <div>
+                            <label for="code" class="block text-xs font-bold uppercase tracking-wider mb-2" style="color: #284B39;">
+                                CÓDIGO
+                            </label>
+                            <input type="text"
+                                   name="code"
+                                   id="code"
+                                   value="{{ old('code', $clase->code) }}"
+                                   required
+                                   placeholder="Ej. SEC-01"
+                                   class="w-full px-4 py-2.5 text-sm rounded-xl border focus:outline-none transition"
+                                   style="background-color: #FFFFFF; border-color: #DEC994; color: #181A18;">
+                            @error('code')
+                                <p class="mt-1.5 text-xs font-semibold" style="color: #B91C1C;">{{ $message }}</p>
+                            @enderror
+                        </div>
+
+                        <div>
+                            <label for="name" class="block text-xs font-bold uppercase tracking-wider mb-2" style="color: #284B39;">
+                                NOMBRE
+                            </label>
+                            <input type="text"
+                                   name="name"
+                                   id="name"
+                                   value="{{ old('name', $clase->name) }}"
+                                   required
+                                   placeholder="Ej. Seco Habano"
+                                   class="w-full px-4 py-2.5 text-sm rounded-xl border focus:outline-none transition"
+                                   style="background-color: #FFFFFF; border-color: #DEC994; color: #181A18;">
+                            @error('name')
+                                <p class="mt-1.5 text-xs font-semibold" style="color: #B91C1C;">{{ $message }}</p>
+                            @enderror
+                        </div>
+
+                        <div>
+                            <label for="type" class="block text-xs font-bold uppercase tracking-wider mb-2" style="color: #284B39;">
+                                TIPO
+                            </label>
+                            <input type="text"
+                                   name="type"
+                                   id="type"
+                                   value="{{ old('type', $clase->type) }}"
+                                   required
+                                   placeholder="Ej. Seco, Viso, Ligero"
+                                   class="w-full px-4 py-2.5 text-sm rounded-xl border focus:outline-none transition"
+                                   style="background-color: #FFFFFF; border-color: #DEC994; color: #181A18;">
+                            @error('type')
+                                <p class="mt-1.5 text-xs font-semibold" style="color: #B91C1C;">{{ $message }}</p>
+                            @enderror
+                        </div>
+
+                        <div>
+                            <label for="quality_status" class="block text-xs font-bold uppercase tracking-wider mb-2" style="color: #284B39;">
+                                CALIDAD
+                            </label>
+                            <input type="text"
+                                   name="quality_status"
+                                   id="quality_status"
+                                   value="{{ old('quality_status', $clase->quality_status) }}"
+                                   required
+                                   placeholder="Ej. Primera, Segunda, Exportación"
+                                   class="w-full px-4 py-2.5 text-sm rounded-xl border focus:outline-none transition"
+                                   style="background-color: #FFFFFF; border-color: #DEC994; color: #181A18;">
+                            @error('quality_status')
+                                <p class="mt-1.5 text-xs font-semibold" style="color: #B91C1C;">{{ $message }}</p>
+                            @enderror
+                        </div>
+
+                        <div class="md:col-span-2">
+                            <label for="size" class="block text-xs font-bold uppercase tracking-wider mb-2" style="color: #284B39;">
+                                TAMAÑO
+                            </label>
+                            <input type="text"
+                                   name="size"
+                                   id="size"
+                                   value="{{ old('size', $clase->size) }}"
+                                   required
+                                   placeholder="Ej. Grande, Mediano, Pequeño"
+                                   class="w-full px-4 py-2.5 text-sm rounded-xl border focus:outline-none transition"
+                                   style="background-color: #FFFFFF; border-color: #DEC994; color: #181A18;">
+                            @error('size')
+                                <p class="mt-1.5 text-xs font-semibold" style="color: #B91C1C;">{{ $message }}</p>
+                            @enderror
+                        </div>
                     </div>
 
-                    <div class="mb-6">
-                        <label for="name" class="block text-sm font-medium text-gray-700 mb-2">Nombre</label>
-                        <input type="text" id="name" name="name" value="{{ old('name', $tobaccoClass->name) }}" maxlength="100" class="w-full rounded-xl border-gray-300 focus:border-indigo-500 focus:ring focus:ring-indigo-500 focus:ring-opacity-20 shadow-sm transition-colors" placeholder="Ej. Maduro Superior">
-                        @error('name')
-                            <p class="mt-2 text-sm text-red-600">{{ $message }}</p>
-                        @enderror
-                    </div>
-
-                    <div class="mb-6">
-                        <label for="type" class="block text-sm font-medium text-gray-700 mb-2">Tipo</label>
-                        <input type="text" id="type" name="type" value="{{ old('type', $tobaccoClass->type) }}" maxlength="50" class="w-full rounded-xl border-gray-300 focus:border-indigo-500 focus:ring focus:ring-indigo-500 focus:ring-opacity-20 shadow-sm transition-colors" placeholder="Ej. Capa">
-                        @error('type')
-                            <p class="mt-2 text-sm text-red-600">{{ $message }}</p>
-                        @enderror
-                    </div>
-
-                    <div class="mb-6">
-                        <label for="quality_status" class="block text-sm font-medium text-gray-700 mb-2">Estado de Calidad</label>
-                        <input type="text" id="quality_status" name="quality_status" value="{{ old('quality_status', $tobaccoClass->quality_status) }}" maxlength="50" class="w-full rounded-xl border-gray-300 focus:border-indigo-500 focus:ring focus:ring-indigo-500 focus:ring-opacity-20 shadow-sm transition-colors" placeholder="Ej. Primera">
-                        @error('quality_status')
-                            <p class="mt-2 text-sm text-red-600">{{ $message }}</p>
-                        @enderror
-                    </div>
-
-                    <div class="mb-6">
-                        <label for="size" class="block text-sm font-medium text-gray-700 mb-2">Tamaño</label>
-                        <input type="text" id="size" name="size" value="{{ old('size', $tobaccoClass->size) }}" maxlength="50" class="w-full rounded-xl border-gray-300 focus:border-indigo-500 focus:ring focus:ring-indigo-500 focus:ring-opacity-20 shadow-sm transition-colors" placeholder="Ej. Largo">
-                        @error('size')
-                            <p class="mt-2 text-sm text-red-600">{{ $message }}</p>
-                        @enderror
-                    </div>
-
-                    <div class="flex items-center justify-end gap-4 mt-8 pt-6 border-t border-gray-100">
-                        <a href="{{ route('tobacco_classes.index') }}" class="inline-flex items-center px-4 py-2 bg-white border border-gray-300 rounded-xl font-semibold text-xs text-gray-700 uppercase tracking-widest shadow-sm hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:ring-offset-2 disabled:opacity-25 transition ease-in-out duration-150">
+                    <div class="pt-5 border-t flex items-center justify-end gap-3" style="border-color: #DEC994;">
+                        <a href="{{ route('tobacco_classes.index') }}"
+                           class="px-5 py-2.5 rounded-xl text-sm font-semibold border transition hover:opacity-90"
+                           style="background-color: #EEDCA6; border-color: #C59B27; color: #284B39;">
                             Cancelar
                         </a>
-                        <button type="submit" class="inline-flex items-center px-4 py-2 bg-indigo-600 border border-transparent rounded-xl font-semibold text-xs text-white uppercase tracking-widest hover:bg-indigo-700 focus:bg-indigo-700 active:bg-indigo-900 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:ring-offset-2 transition ease-in-out duration-150 shadow-lg shadow-indigo-500/30">
-                            Actualizar Clase
+                        <button type="submit"
+                                class="px-6 py-2.5 rounded-xl text-sm font-semibold transition hover:opacity-95 shadow-sm focus:outline-none"
+                                style="background-color: #284B39; color: #FCF8EC;">
+                            Actualizar
                         </button>
                     </div>
                 </form>
-
             </div>
+
         </div>
     </div>
-
-    <script>
-        function confirmarActualizacion(event) {
-            event.preventDefault(); 
-            
-            Swal.fire({
-                title: '¿Guardar los cambios?',
-                text: "Se actualizará la información de esta clase de tabaco.",
-                icon: 'question',
-                showCancelButton: true,
-                confirmButtonColor: '#4f46e5',
-                cancelButtonColor: '#64748b',
-                confirmButtonText: 'Sí, actualizar',
-                cancelButtonText: 'Cancelar',
-                background: '#1e293b',
-                color: '#ffffff',
-                customClass: {
-                    popup: 'rounded-2xl border border-gray-700'
-                }
-            }).then((result) => {
-                if (result.isConfirmed) {
-                    event.target.submit(); 
-                }
-            })
-        }
-    </script>
 </x-app-layout>
