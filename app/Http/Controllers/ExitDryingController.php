@@ -2,83 +2,115 @@
 
 namespace App\Http\Controllers;
 
-use Illuminate\Http\Request;
-
 use App\Http\Requests\ExitDryingRequest;
-use App\Models\ExitDrying;
+use App\Models\Actividad;
 use App\Models\DryingReception;
+use App\Models\ExitDrying;
 use App\Models\TobaccoClass;
-use Illuminate\Http\RedirectResponse;
-use Illuminate\View\View;   
+use App\Traits\ProtectsTraceabilityIntegrity;
 
 class ExitDryingController extends Controller
 {
-    /**
-     * Display a listing of the resource.
-     */
+    use ProtectsTraceabilityIntegrity;
+
     public function index()
     {
-        $exit_dryings = ExitDrying::with(['drying_reception', 'tobacco_class'])->get();
-        return view("exit_dryings.index", compact("exit_dryings"));
+        $exitDryings = ExitDrying::with(['dryingReception', 'tobaccoClass'])
+            ->orderByDesc('pickup_date')
+            ->orderByDesc('id')
+            ->paginate(15);
+
+        return view('exit_dryings.index', [
+            'exit_dryings' => $exitDryings,
+            'exitDryings'  => $exitDryings,
+        ]);
     }
 
-    /**
-     * Show the form for creating a new resource.
-     */
     public function create()
     {
-        $exit_drying = new ExitDrying();
-        $drying_receptions = DryingReception::all();
-        $tobacco_classes = TobaccoClass::all();
-        return view('exit_dryings.create', compact('exit_drying', 'drying_receptions', 'tobacco_classes'));
+        $dryingReceptions = DryingReception::orderByDesc('date_income')->orderByDesc('id')->get();
+        $tobaccoClasses   = TobaccoClass::orderBy('name')->get();
+
+        return view('exit_dryings.create', [
+            'drying_receptions' => $dryingReceptions,
+            'dryingReceptions'  => $dryingReceptions,
+            'tobacco_classes'   => $tobaccoClasses,
+            'tobaccoClasses'    => $tobaccoClasses,
+        ]);
     }
 
-    /**
-     * Store a newly created resource in storage.
-     */
     public function store(ExitDryingRequest $request)
     {
-        ExitDrying::create($request->validated());
-        return redirect()->route('exit_dryings.index')->with('success', 'Salida de secado creada correctamente.');
+        $exit = ExitDrying::create($request->validated());
+        $exit->load('tobaccoClass');
+
+        $clase = $exit->tobaccoClass?->name ?? "Clase #{$exit->tobacco_classes_id}";
+        $merma = $exit->merma_porcentaje;
+
+        Actividad::registrar(
+            '4. Secadero',
+            "Registró salida de secado #{$exit->id} ({$clase}: {$exit->weight_dry_exit} lbs secas, merma {$merma}%, {$exit->quantity_bale} pacas)."
+        );
+
+        $flashType = $merma > 25 ? 'warning' : 'success';
+        $flashMsg  = $merma > 25
+            ? "Salida registrada con merma alta ({$merma}%). Revisar humedad y curva de secado."
+            : 'Salida de secado registrada correctamente.';
+
+        return redirect()
+            ->route('exit_dryings.index')
+            ->with($flashType, $flashMsg);
     }
 
-    /**
-     * Display the specified resource.
-     */
-    public function show(ExitDrying $exit_drying)
+    public function show(int|string $id)
     {
-        $exit_drying = ExitDrying::with(['drying_reception', 'tobacco_class'])->findOrFail($exit_drying->id);
-        return view('exit_dryings.show', compact('exit_drying'));
-    }
-    
-    /**
-     * Show the form for editing the specified resource.
-     */
-    public function edit(string $id)
-    {
-        $exit_drying = ExitDrying::with(['drying_reception', 'tobacco_class'])->findOrFail($id);
-        $drying_receptions = DryingReception::all();
-        $tobacco_classes = TobaccoClass::all();
-        return view('exit_dryings.edit', compact('exit_drying', 'drying_receptions', 'tobacco_classes'));
+        $exit = ExitDrying::with(['dryingReception', 'tobaccoClass'])->findOrFail($id);
+
+        return view('exit_dryings.show', [
+            'exit_drying' => $exit,
+            'exitDrying'  => $exit,
+        ]);
     }
 
-    /**
-     * Update the specified resource in storage.
-     */
-    public function update(ExitDryingRequest $request, string $id): RedirectResponse
+    public function edit(int|string $id)
     {
-        $exit_drying = ExitDrying::with(['drying_reception', 'tobacco_class'])->findOrFail($id);
-        $exit_drying->update($request->validated());
-        return redirect()->route('exit_dryings.index')->with('success', 'Salida de secado actualizada correctamente.');
+        $exit             = ExitDrying::findOrFail($id);
+        $dryingReceptions = DryingReception::orderByDesc('date_income')->orderByDesc('id')->get();
+        $tobaccoClasses   = TobaccoClass::orderBy('name')->get();
+
+        return view('exit_dryings.edit', [
+            'exit_drying'       => $exit,
+            'exitDrying'        => $exit,
+            'drying_receptions' => $dryingReceptions,
+            'dryingReceptions'  => $dryingReceptions,
+            'tobacco_classes'   => $tobaccoClasses,
+            'tobaccoClasses'    => $tobaccoClasses,
+        ]);
     }
-    
-    /**
-     * Remove the specified resource from storage.
-     */
-    public function destroy(string $id)
+
+    public function update(ExitDryingRequest $request, int|string $id)
     {
-        $exit_drying = ExitDrying::with(['drying_reception', 'tobacco_class'])->findOrFail($id);
-        $exit_drying->delete();
-        return redirect()->route('exit_dryings.index')->with('success', 'Salida de secado eliminada correctamente.');
+        $exit = ExitDrying::findOrFail($id);
+        $exit->update($request->validated());
+
+        Actividad::registrar(
+            '4. Secadero',
+            "Actualizó salida de secado #{$exit->id} ({$exit->weight_dry_exit} lbs secas, merma {$exit->merma_porcentaje}%)."
+        );
+
+        return redirect()
+            ->route('exit_dryings.index')
+            ->with('success', 'Salida de secado actualizada correctamente.');
+    }
+
+    public function destroy(int|string $id)
+    {
+        $exit = ExitDrying::findOrFail($id);
+        $info = "#{$exit->id} ({$exit->weight_dry_exit} lbs)";
+
+        return $this->safeDelete(function () use ($exit, $info) {
+            $exit->delete();
+            Actividad::registrar('4. Secadero', "Eliminó la salida de secado {$info}.");
+        }, 'exit_dryings.index', 'Salida de secado eliminada correctamente.');
     }
 }

@@ -2,19 +2,32 @@
 
 namespace App\Models;
 
+use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class Event extends Model
 {
-    protected $fillable=[
-        "type",
-        "date",
-        "observations",
-        "pilon_id"
+    use HasFactory;
+
+    protected $table = 'events';
+
+    protected $fillable = [
+        'type',
+        'date',
+        'observations',
+        'pilon_id',
     ];
 
-    public function pilon()
+    protected function casts(): array
     {
-        return $this->belongsTo(Pilon::class);
+        return [
+            'date' => 'date',
+        ];
+    }
+
+    public function pilon(): BelongsTo
+    {
+        return $this->belongsTo(Pilon::class, 'pilon_id');
     }
 }

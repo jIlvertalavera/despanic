@@ -2,60 +2,59 @@
 
 namespace App\Http\Requests;
 
-use Illuminate\Contracts\Validation\ValidationRule;
-use Illuminate\Foundation\Http\FormRequest;
+use Carbon\Carbon;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\Validator;
 
-class DestemmingClousureRequest extends FormRequest
+class DestemmingClousureRequest extends BaseDespanicRequest
 {
-    /**
-     * Determine if the user is authorized to make this request.
-     */
-    public function authorize(): bool
-    {
-        return true;
-    }
-
-    /**
-     * Get the validation rules that apply to the request.
-     *
-     * @return array<string, ValidationRule|array<mixed>|string>
-     */
     public function rules(): array
     {
         return [
-            'pilon_id'=>"required",
-            'peso_gold'=>"decimal:0,2|required||min:1|max:50000",
-            'total_sting'=>"decimal:0,2|required||min:1|max:50000",
-            'total_vein'=>"decimal:0,2|required||min:1|max:50000",
-            'date_clousure'=>"date|required",
+            'peso_gold'     => ['required', 'numeric', 'min:0.1', 'max:99999999.99'],
+            'total_sting'   => ['required', 'numeric', 'min:0', 'max:99999999.99'],
+            'total_vein'    => ['required', 'numeric', 'min:0', 'max:99999999.99'],
+            'date_clousure' => ['required', 'date', 'after_or_equal:2020-01-01', 'before_or_equal:today'],
+            'pilon_id'      => ['required', 'integer', 'exists:pilons,id'],
         ];
     }
 
-    public function messages():array
+    public function messages(): array
     {
-        return[
-
-            'pilon_id' => 'required|exists:pilons,id',
-            'pilon_id.required'=>'El campo es requerido',
-
-            'peso_gold.decimal'=>'El campo peso oro solo permite un máximo de 2 decimales',
-            'peso_gold.required'=>'El campo es requerido',
-            'peso_gold.min'=>'El minimo permitido es 1',
-            'peso_gold.max'=>'El maximo permitido es 50000',
-
-            'total_sting.decimal'=>'El campo total picadura solo permite un máximo de 2 decimales',
-            'total_sting.required'=>'El campo es requerido',
-            'total_sting.min'=>'El minimo permitido es 1',
-            'total_sting.max'=>'El maximo permitido es 50000',
-
-            'total_vein.decimal'=>'El campo total vena solo permite un máximo de 2 decimales',
-            'total_vein.required'=>'El campo es requerido',
-            'total_vein.min'=>'El minimo permitido es 1',
-            'total_vein.max'=>'El maximo permitido es 50000',
-
-            'date_clousure.date'=>'El campo solo permite fecha',
-            'date_clousure.required'=>'El campo es requerido',
-
+        return [
+            'peso_gold.required'            => 'Debes ingresar el peso gold (hoja limpia) del cierre.',
+            'peso_gold.numeric'             => 'El peso gold debe ser un valor numérico.',
+            'peso_gold.min'                 => 'El peso gold debe ser mayor a 0 libras.',
+            'peso_gold.max'                 => 'El peso gold supera el límite permitido.',
+            'total_sting.required'          => 'Debes ingresar el total de picadura (usa 0 si no aplica).',
+            'total_sting.numeric'           => 'El total de picadura debe ser un número válido.',
+            'total_sting.min'               => 'El total de picadura no puede ser negativo.',
+            'total_sting.max'               => 'El total de picadura supera el límite permitido.',
+            'total_vein.required'           => 'Debes ingresar el total de vena (usa 0 si no aplica).',
+            'total_vein.numeric'            => 'El total de vena debe ser un número válido.',
+            'total_vein.min'                => 'El total de vena no puede ser negativo.',
+            'total_vein.max'                => 'El total de vena supera el límite permitido.',
+            'date_clousure.required'        => 'La fecha de cierre de despalillo es obligatoria.',
+            'date_clousure.date'            => 'La fecha de cierre no es válida.',
+            'date_clousure.after_or_equal'  => 'La fecha de cierre no puede ser anterior al año 2020.',
+            'date_clousure.before_or_equal' => 'La fecha de cierre no puede ser futura.',
+            'pilon_id.required'             => 'Debes seleccionar el pilón correspondiente al cierre.',
+            'pilon_id.integer'              => 'El pilón seleccionado no es válido.',
+            'pilon_id.exists'               => 'El pilón seleccionado no existe.',
         ];
+    }
+
+    public function withValidator(Validator $validator): void
+    {
+        $validator->after(function (Validator $validator) {
+            if ($validator->errors()->isNotEmpty()) {
+                return;
+            }
+
+            $pilon = DB::table('pilons')->where('id', $this->input('pilon_id'))->first();
+            if ($pilon && Carbon::parse($this->input('date_clousure'))->lt(Carbon::parse($pilon->assembly_date)->startOfDay())) {
+                $validator->errors()->add('date_clousure', 'La fecha de cierre no puede ser anterior al armado del pilón (' . Carbon::parse($pilon->assembly_date)->format('d/m/Y') . ').');
+            }
+        });
     }
 }

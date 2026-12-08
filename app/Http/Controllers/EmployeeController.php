@@ -2,73 +2,78 @@
 
 namespace App\Http\Controllers;
 
-use Illuminate\Http\Request;
-use App\Models\Employee;
 use App\Http\Requests\EmployeeRequest;
+use App\Models\Actividad;
+use App\Models\Employee;
+use App\Traits\ProtectsTraceabilityIntegrity;
 
 class EmployeeController extends Controller
 {
-    /**
-     * Display a listing of the resource.
-     */
+    use ProtectsTraceabilityIntegrity;
+
     public function index()
     {
-        $employees = Employee::orderByDesc("id")->get();
-        return view("employees.index", compact("employees"));
+        $employees = Employee::orderBy('full_name')->paginate(15);
+
+        return view('employees.index', compact('employees'));
     }
 
-    /**
-     * Show the form for creating a new resource.
-     */
     public function create()
     {
-        $employees = new Employee();
-        return view("employees.create", compact("employees"));
+        return view('employees.create');
     }
 
-    /**
-     * Store a newly created resource in storage.
-     */
     public function store(EmployeeRequest $request)
     {
-        Employee::create($request->validated());
-        return redirect()->route("employees.index")->with("success", "El empleado se ha creado correctamente.");
+        $employee = Employee::create($request->validated());
+
+        Actividad::registrar(
+            'Administración',
+            "Registró al empleado {$employee->employee_code} - {$employee->full_name}."
+        );
+
+        return redirect()
+            ->route('employees.index')
+            ->with('success', 'Empleado registrado correctamente.');
     }
 
-    /**
-     * Display the specified resource.
-     */
-    public function show(string $id)
+    public function show(int|string $id)
     {
         $employee = Employee::findOrFail($id);
-        return view("employees.show", compact("employee"));
+
+        return view('employees.show', compact('employee'));
     }
 
-    /**
-     * Show the form for editing the specified resource.
-     */
-    public function edit(string $id)
+    public function edit(int|string $id)
     {
         $employee = Employee::findOrFail($id);
-        return view("employees.edit", compact("employee"));
+
+        return view('employees.edit', compact('employee'));
     }
 
-    /**
-     * Update the specified resource in storage.
-     */
-    public function update(EmployeeRequest $request, Employee $employee)
+    public function update(EmployeeRequest $request, int|string $id)
     {
+        $employee = Employee::findOrFail($id);
         $employee->update($request->validated());
-        return redirect()->route("employees.index")->with("success", "El empleado se ha actualizado correctamente.");
+
+        Actividad::registrar(
+            'Administración',
+            "Actualizó datos del empleado {$employee->employee_code} - {$employee->full_name}."
+        );
+
+        return redirect()
+            ->route('employees.index')
+            ->with('success', 'Empleado actualizado correctamente.');
     }
 
-    /**
-     * Remove the specified resource from storage.
-     */
-    public function destroy(string $id)
+    public function destroy(int|string $id)
     {
         $employee = Employee::findOrFail($id);
-        $employee->delete();
-        return redirect()->route("employees.index")->with("success", "El empleado se ha eliminado correctamente.");
+        $nombre   = "{$employee->employee_code} - {$employee->full_name}";
+
+        return $this->safeDelete(function () use ($employee, $nombre) {
+            $employee->delete();
+            Actividad::registrar('Administración', "Eliminó al empleado {$nombre}.");
+        }, 'employees.index', 'Empleado eliminado correctamente.');
     }
 }

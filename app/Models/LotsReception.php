@@ -2,25 +2,39 @@
 
 namespace App\Models;
 
+use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class LotsReception extends Model
 {
-    protected $fillable=[
-        "producer",
-        "origin",
-        "date",
-        "pounds_received",
-        "remarks"
+    use HasFactory;
+
+    protected $table = 'lots_receptions';
+
+    protected $fillable = [
+        'producer',
+        'origin',
+        'date',
+        'pounds_received',
+        'remarks',
     ];
 
-    public function lots_details()
+    protected function casts(): array
     {
-        return $this->hasMany(LotsDetail::class);
+        return [
+            'date'            => 'date',
+            'pounds_received' => 'decimal:2',
+        ];
     }
 
-    public function pilon_origins()
+    public function lotsDetails(): HasMany
     {
-        return $this->hasMany(PilonOrigin::class);
+        return $this->hasMany(LotsDetail::class, 'lots_reception_id');
+    }
+
+    public function pilonOrigins(): HasMany
+    {
+        return $this->hasMany(PilonOrigin::class, 'lots_reception_id');
     }
 }

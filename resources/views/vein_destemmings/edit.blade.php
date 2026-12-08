@@ -1,104 +1,163 @@
 <x-app-layout>
-    <x-slot name="header">
-        <div class="flex items-center justify-between">
-            <h2 class="font-semibold text-2xl text-gray-800 leading-tight tracking-tight">
-                {{ __('Editar Vena de Despalillo') }}
-            </h2>
-            <a href="{{ route('vein_destemmings.index') }}" class="text-sm text-gray-500 hover:text-indigo-600 transition-colors font-medium">
-                &larr; Volver a la lista
-            </a>
-        </div>
-    </x-slot>
+    <div class="py-8 px-6 sm:px-8">
+        <div class="max-w-5xl mx-auto space-y-6">
 
-    <div class="py-12">
-        <div class="max-w-2xl mx-auto sm:px-6 lg:px-8">
-            <div class="bg-white overflow-hidden shadow-xl sm:rounded-2xl border border-gray-100 p-8">
-                
-                <form action="{{ route('vein_destemmings.update', $vein_destemming->id) }}" method="POST" id="form-edit-{{ $vein_destemming->id }}" onsubmit="confirmarActualizacion(event, {{ $vein_destemming->id }})" novalidate>
+            <div class="flex items-center justify-between gap-4">
+                <div>
+                    <p class="text-xs font-bold uppercase tracking-widest" style="color: #8A7430;">
+                        ÁREA 03 · DESPALILLO
+                    </p>
+                    <h2 class="font-bold text-3xl tracking-tight mt-0.5" style="color: #284B39;">
+                        {{ __('Editar Vena de Despalillo') }}
+                    </h2>
+                </div>
+                <a href="{{ route('vein_destemmings.index') }}"
+                   class="text-sm font-semibold hover:underline transition"
+                   style="color: #284B39;">
+                    ← Volver a la lista
+                </a>
+            </div>
+
+            @if ($errors->any())
+                <div class="rounded-2xl border p-4 text-sm"
+                     style="background-color: #FCF8EC; border-color: #B91C1C; color: #991B1B;">
+                    <p class="font-bold mb-1">Revisa los campos del formulario:</p>
+                    <ul class="list-disc list-inside space-y-0.5">
+                        @foreach ($errors->all() as $error)
+                            <li>{{ $error }}</li>
+                        @endforeach
+                    </ul>
+                </div>
+            @endif
+
+            <div class="overflow-hidden rounded-3xl border shadow-sm"
+                 style="background-color: #F8F0D8; border-color: #DEC994;">
+
+                <div class="px-7 py-4 flex items-center justify-between"
+                     style="background-color: #284B39; color: #F6EBCB;">
+                    <span class="text-xs font-bold uppercase tracking-widest">
+                        EDICIÓN DE VENA #{{ str_pad($vein_destemming->id, 2, '0', STR_PAD_LEFT) }}
+                    </span>
+                    <span class="text-xs font-bold uppercase tracking-widest opacity-90">
+                        DESPANIC S.A.
+                    </span>
+                </div>
+
+                <form action="{{ route('vein_destemmings.update', $vein_destemming->id) }}" method="POST" novalidate class="p-7 sm:p-8 space-y-6">
                     @csrf
                     @method('PUT')
-                    
-                    <div class="mb-6">
-                        <label for="pilon_id" class="block text-sm font-medium text-gray-700 mb-2">Pilón</label>
-                        <select id="pilon_id" name="pilon_id" class="w-full rounded-xl border-gray-300 focus:border-indigo-500 focus:ring focus:ring-indigo-500 focus:ring-opacity-20 shadow-sm transition-colors">
-                            <option value="">-- Seleccione un Pilón --</option>
-                            @foreach($pilons as $pilon)
-                                <option value="{{ $pilon->id }}" {{ old('pilon_id', $vein_destemming->pilon_id) == $pilon->id ? 'selected' : '' }}>
-                                    {{ $pilon->number ?? ('Pilón #' . $pilon->id) }}
-                                </option>
-                            @endforeach
-                        </select>
-                        @error('pilon_id')
-                            <p class="mt-2 text-sm text-red-600">{{ $message }}</p>
-                        @enderror
+
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                        <div>
+                            <label for="pilon_id" class="block text-xs font-bold uppercase tracking-wider mb-2" style="color: #284B39;">
+                                PILÓN
+                            </label>
+                            <select id="pilon_id"
+                                    name="pilon_id"
+                                    class="w-full px-4 py-2.5 text-sm rounded-xl border focus:outline-none transition"
+                                    style="background-color: #FFFFFF; border-color: #DEC994; color: #181A18;">
+                                <option value="">Selecciona un pilón...</option>
+                                @foreach ($pilons as $pilon)
+                                    <option value="{{ $pilon->id }}" {{ old('pilon_id', $vein_destemming->pilon_id) == $pilon->id ? 'selected' : '' }}>
+                                        {{ $pilon->number ?? ('Pilón #' . $pilon->id) }}
+                                    </option>
+                                @endforeach
+                            </select>
+                            @error('pilon_id')
+                                <p class="mt-1.5 text-xs font-semibold" style="color: #B91C1C;">{{ $message }}</p>
+                            @enderror
+                        </div>
+
+                        <div>
+                            <label for="date_weighing" class="block text-xs font-bold uppercase tracking-wider mb-2" style="color: #284B39;">
+                                FECHA DE PESAJE
+                            </label>
+                            <input type="date"
+                                   id="date_weighing"
+                                   name="date_weighing"
+                                   value="{{ old('date_weighing', \Carbon\Carbon::parse($vein_destemming->date_weighing)->format('Y-m-d')) }}"
+                                   class="w-full px-4 py-2.5 text-sm rounded-xl border focus:outline-none transition"
+                                   style="background-color: #FFFFFF; border-color: #DEC994; color: #181A18;">
+                            @error('date_weighing')
+                                <p class="mt-1.5 text-xs font-semibold" style="color: #B91C1C;">{{ $message }}</p>
+                            @enderror
+                        </div>
+
+                        <div>
+                            <label for="amount_bags" class="block text-xs font-bold uppercase tracking-wider mb-2" style="color: #284B39;">
+                                CANTIDAD DE SACOS
+                            </label>
+                            <div class="relative">
+                                <input type="number"
+                                       id="amount_bags"
+                                       name="amount_bags"
+                                       value="{{ old('amount_bags', $vein_destemming->amount_bags) }}"
+                                       placeholder="Ej. 25"
+                                       class="w-full px-4 py-2.5 pr-16 text-sm rounded-xl border focus:outline-none transition"
+                                       style="background-color: #FFFFFF; border-color: #DEC994; color: #181A18;">
+                                <span class="absolute inset-y-0 right-4 flex items-center text-xs font-bold" style="color: #8A7430;">
+                                    sacos
+                                </span>
+                            </div>
+                            @error('amount_bags')
+                                <p class="mt-1.5 text-xs font-semibold" style="color: #B91C1C;">{{ $message }}</p>
+                            @enderror
+                        </div>
+
+                        <div>
+                            <label for="total_pounds" class="block text-xs font-bold uppercase tracking-wider mb-2" style="color: #284B39;">
+                                LIBRAS TOTALES
+                            </label>
+                            <div class="relative">
+                                <input type="number"
+                                       step="0.01"
+                                       id="total_pounds"
+                                       name="total_pounds"
+                                       value="{{ old('total_pounds', $vein_destemming->total_pounds) }}"
+                                       placeholder="Ej. 1250.50"
+                                       class="w-full px-4 py-2.5 pr-12 text-sm rounded-xl border focus:outline-none transition"
+                                       style="background-color: #FFFFFF; border-color: #DEC994; color: #181A18;">
+                                <span class="absolute inset-y-0 right-4 flex items-center text-xs font-bold" style="color: #8A7430;">
+                                    lbs
+                                </span>
+                            </div>
+                            @error('total_pounds')
+                                <p class="mt-1.5 text-xs font-semibold" style="color: #B91C1C;">{{ $message }}</p>
+                            @enderror
+                        </div>
+
+                        <div class="md:col-span-2">
+                            <label for="vein_destemming" class="block text-xs font-bold uppercase tracking-wider mb-2" style="color: #284B39;">
+                                DETALLES / TIPO DE VENA (OPCIONAL)
+                            </label>
+                            <input type="text"
+                                   id="vein_destemming"
+                                   name="vein_destemming"
+                                   value="{{ old('vein_destemming', $vein_destemming->vein_destemming) }}"
+                                   placeholder="Información adicional del despalillo"
+                                   class="w-full px-4 py-2.5 text-sm rounded-xl border focus:outline-none transition"
+                                   style="background-color: #FFFFFF; border-color: #DEC994; color: #181A18;">
+                            @error('vein_destemming')
+                                <p class="mt-1.5 text-xs font-semibold" style="color: #B91C1C;">{{ $message }}</p>
+                            @enderror
+                        </div>
                     </div>
 
-                    <div class="mb-6">
-                        <label for="date_weighing" class="block text-sm font-medium text-gray-700 mb-2">Fecha de Pesaje</label>
-                        <input type="date" id="date_weighing" name="date_weighing" value="{{ old('date_weighing', $vein_destemming->date_weighing ? \Carbon\Carbon::parse($vein_destemming->date_weighing)->format('Y-m-d') : '') }}" class="w-full rounded-xl border-gray-300 focus:border-indigo-500 focus:ring focus:ring-indigo-500 focus:ring-opacity-20 shadow-sm transition-colors">
-                        @error('date_weighing')
-                            <p class="mt-2 text-sm text-red-600">{{ $message }}</p>
-                        @enderror
-                    </div>
-
-                    <div class="mb-6">
-                        <label for="amount_bags" class="block text-sm font-medium text-gray-700 mb-2">Cantidad de Sacos</label>
-                        <input type="number" id="amount_bags" name="amount_bags" value="{{ old('amount_bags', $vein_destemming->amount_bags) }}" class="w-full rounded-xl border-gray-300 focus:border-indigo-500 focus:ring focus:ring-indigo-500 focus:ring-opacity-20 shadow-sm transition-colors">
-                        @error('amount_bags')
-                            <p class="mt-2 text-sm text-red-600">{{ $message }}</p>
-                        @enderror
-                    </div>
-
-                    <div class="mb-6">
-                        <label for="total_pounds" class="block text-sm font-medium text-gray-700 mb-2">Libras Totales</label>
-                        <input type="number" step="0.01" id="total_pounds" name="total_pounds" value="{{ old('total_pounds', $vein_destemming->total_pounds) }}" class="w-full rounded-xl border-gray-300 focus:border-indigo-500 focus:ring focus:ring-indigo-500 focus:ring-opacity-20 shadow-sm transition-colors">
-                        @error('total_pounds')
-                            <p class="mt-2 text-sm text-red-600">{{ $message }}</p>
-                        @enderror
-                    </div>
-
-                    <div class="mb-6">
-                        <label for="vein_destemming" class="block text-sm font-medium text-gray-700 mb-2">Detalles / Tipo de Vena (Opcional)</label>
-                        <input type="text" id="vein_destemming" name="vein_destemming" value="{{ old('vein_destemming', $vein_destemming->vein_destemming) }}" class="w-full rounded-xl border-gray-300 focus:border-indigo-500 focus:ring focus:ring-indigo-500 focus:ring-opacity-20 shadow-sm transition-colors">
-                        @error('vein_destemming')
-                            <p class="mt-2 text-sm text-red-600">{{ $message }}</p>
-                        @enderror
-                    </div>
-
-                    <div class="flex items-center justify-end gap-4 mt-8 pt-6 border-t border-gray-100">
-                        <a href="{{ route('vein_destemmings.index') }}" class="inline-flex items-center px-4 py-2 bg-white border border-gray-300 rounded-xl font-semibold text-xs text-gray-700 uppercase tracking-widest shadow-sm hover:bg-gray-50 transition ease-in-out duration-150">
+                    <div class="pt-5 border-t flex items-center justify-end gap-3" style="border-color: #DEC994;">
+                        <a href="{{ route('vein_destemmings.index') }}"
+                           class="px-5 py-2.5 rounded-xl text-sm font-semibold border transition hover:opacity-90"
+                           style="background-color: #EEDCA6; border-color: #C59B27; color: #284B39;">
                             Cancelar
                         </a>
-                        <button type="submit" class="inline-flex items-center px-4 py-2 bg-indigo-600 border border-transparent rounded-xl font-semibold text-xs text-white uppercase tracking-widest hover:bg-indigo-700 focus:bg-indigo-700 active:bg-indigo-900 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:ring-offset-2 transition ease-in-out duration-150 shadow-lg shadow-indigo-500/30">
+                        <button type="submit"
+                                class="px-6 py-2.5 rounded-xl text-sm font-semibold transition hover:opacity-95 shadow-sm focus:outline-none"
+                                style="background-color: #284B39; color: #FCF8EC;">
                             Actualizar Registro
                         </button>
                     </div>
                 </form>
-
             </div>
+
         </div>
     </div>
-
-    <script>
-        function confirmarActualizacion(event, id) {
-            event.preventDefault(); 
-            Swal.fire({
-                title: '¿Guardar los cambios?',
-                text: "Se actualizará la información del despalillo.",
-                icon: 'question',
-                showCancelButton: true,
-                confirmButtonColor: '#4f46e5',
-                cancelButtonColor: '#64748b',
-                confirmButtonText: 'Sí, actualizar',
-                cancelButtonText: 'Cancelar',
-                background: '#1e293b',
-                color: '#ffffff',
-                customClass: { popup: 'rounded-2xl border border-gray-700' }
-            }).then((result) => {
-                if (result.isConfirmed) {
-                    document.getElementById('form-edit-' + id).submit(); 
-                }
-            })
-        }
-    </script>
 </x-app-layout>

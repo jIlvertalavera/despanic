@@ -1,85 +1,102 @@
 <x-app-layout>
-    <x-slot name="header">
-        <div class="flex items-center justify-between">
-            <h2 class="font-semibold text-2xl text-gray-800 leading-tight tracking-tight">
-                {{ __('Ver Pilón') }}
-            </h2>
-            <a href="{{ route('pilons.index') }}" class="inline-flex items-center px-4 py-2 bg-gray-200 border border-transparent rounded-xl font-semibold text-xs text-gray-800 uppercase tracking-widest hover:bg-gray-300 focus:outline-none focus:ring-2 focus:ring-gray-500 focus:ring-offset-2 transition ease-in-out duration-150 shadow-sm">
-                <svg class="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 19l-7-7m0 0l7-7m-7 7h18"></path></svg>
-                Volver a la lista
-            </a>
-        </div>
-    </x-slot>
+    <div class="py-8 px-6 sm:px-8 min-h-screen" style="background-color: #EDE0B8;">
+        <div class="max-w-5xl mx-auto space-y-6">
 
-    <div class="py-12">
-        <div class="max-w-2xl mx-auto sm:px-6 lg:px-8">
-            <div class="bg-white overflow-hidden shadow-xl sm:rounded-2xl border border-gray-100 p-8">
-                
-                <div class="mb-6">
-                    <h3 class="text-sm font-medium text-gray-500 uppercase tracking-wider mb-2">Número del pilón</h3>
-                    <p class="text-lg font-semibold text-gray-900">{{ $pilon->number }}</p>
+            <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+                <div>
+                    <p class="text-xs font-bold uppercase tracking-widest" style="color: #8A7430;">
+                        ÁREA 02 · TRAZABILIDAD DE PILÓN
+                    </p>
+                    <h2 class="font-bold text-3xl tracking-tight mt-0.5" style="color: #284B39;">
+                        Pilón {{ $pilon->number }}
+                    </h2>
                 </div>
 
-                <div class="mt-8 border-t border-gray-100 pt-6">
-                    <h3 class="text-sm font-medium text-gray-500 uppercase tracking-wider mb-2">Peso (Lbs)</h3>
-                    <div class="text-gray-700 bg-gray-50 p-4 rounded-xl border border-gray-100 min-h-[100px]">
-                        {{ $pilon->weight ? number_format($pilon->weight, 2) : 'Este pilón no tiene peso registrado.' }}
-                    </div>
-                </div>
-
-                <div class="mt-8 border-t border-gray-100 pt-6">
-                    <h3 class="text-sm font-medium text-gray-500 uppercase tracking-wider mb-2">Fecha de armado</h3>
-                    <div class="text-gray-700 bg-gray-50 p-4 rounded-xl border border-gray-100 min-h-[100px]">
-                        {{ $pilon->assembly_date ?? 'Este pilón no tiene fecha de armado registrada.' }}
-                    </div>
-                </div>
-
-                <div class="mt-8 border-t border-gray-100 pt-6">
-                    <h3 class="text-sm font-medium text-gray-500 uppercase tracking-wider mb-2">Estado del Pilón</h3>
-                    <div class="text-gray-700 bg-gray-50 p-4 rounded-xl border border-gray-100 min-h-[100px]">
-                        {{ $pilon->status ?? 'Este pilón no tiene estado registrado.' }}
-                    </div>
-                </div>
-
-                <div class="flex items-center justify-end gap-4 mt-8 pt-6 border-t border-gray-100">
-                    <form action="{{ route('pilons.destroy', $pilon) }}" method="POST" class="inline" id="form-delete-{{ $pilon->id }}">
-                        @csrf
-                        @method('DELETE')
-                        <button type="button" onclick="confirmarEliminacion({{ $pilon->id }})" class="inline-flex items-center px-4 py-2 bg-white border border-red-200 rounded-xl font-semibold text-xs text-red-600 uppercase tracking-widest shadow-sm hover:bg-red-50 focus:outline-none focus:ring-2 focus:ring-red-500 focus:ring-offset-2 transition ease-in-out duration-150">
-                            Eliminar
-                        </button>
-                    </form>
-
-                    <a href="{{ route('pilons.edit', $pilon) }}" class="inline-flex items-center px-4 py-2 bg-indigo-600 border border-transparent rounded-xl font-semibold text-xs text-white uppercase tracking-widest hover:bg-indigo-700 transition ease-in-out duration-150 shadow-lg shadow-indigo-500/30">
+                <div class="flex flex-wrap items-center gap-2.5">
+                    <a href="{{ route('pilons.edit', $pilon->id) }}"
+                       class="px-4 py-2.5 rounded-xl text-xs font-bold transition hover:opacity-90"
+                       style="background-color: #284B39; color: #FCF8EC;">
                         Editar Pilón
                     </a>
+                    <a href="{{ route('pilons.index') }}"
+                       class="px-4 py-2.5 rounded-xl border text-xs font-bold transition hover:bg-[#EEDCA6]"
+                       style="background-color: #FCF8EC; border-color: #C59B27; color: #284B39;">
+                        ← Volver al listado
+                    </a>
+                </div>
+            </div>
+
+            {{-- Ficha principal --}}
+            <div class="rounded-3xl border p-6 sm:p-8 shadow-sm" style="background-color: #FCF8EC; border-color: #DEC994;">
+                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                    <div class="rounded-2xl border p-4" style="background-color: #F6EBCB; border-color: #DEC994;">
+                        <p class="text-[11px] font-bold uppercase tracking-wider" style="color: #8A7430;">Código</p>
+                        <p class="text-xl font-extrabold mt-1" style="color: #284B39;">{{ $pilon->number }}</p>
+                    </div>
+                    <div class="rounded-2xl border p-4" style="background-color: #F6EBCB; border-color: #DEC994;">
+                        <p class="text-[11px] font-bold uppercase tracking-wider" style="color: #8A7430;">Peso Armado</p>
+                        <p class="text-xl font-extrabold mt-1" style="color: #181A18;">{{ number_format((float) $pilon->weight, 2) }} lbs</p>
+                    </div>
+                    <div class="rounded-2xl border p-4" style="background-color: #F6EBCB; border-color: #DEC994;">
+                        <p class="text-[11px] font-bold uppercase tracking-wider" style="color: #8A7430;">Fecha de Armado</p>
+                        <p class="text-xl font-extrabold mt-1" style="color: #181A18;">
+                            {{ optional($pilon->assembly_date)->format('d/m/Y') ?? $pilon->assembly_date }}
+                        </p>
+                    </div>
+                    <div class="rounded-2xl border p-4" style="background-color: #F6EBCB; border-color: #DEC994;">
+                        <p class="text-[11px] font-bold uppercase tracking-wider" style="color: #8A7430;">Estado Actual</p>
+                        <p class="text-xl font-extrabold mt-1" style="color: #284B39;">{{ $pilon->status }}</p>
+                    </div>
+                </div>
+            </div>
+
+            {{-- Orígenes de lote y Temperaturas --}}
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                <div class="rounded-3xl border p-6 shadow-sm" style="background-color: #FCF8EC; border-color: #DEC994;">
+                    <h3 class="text-base font-extrabold mb-3" style="color: #284B39;">Lotes de Origen</h3>
+                    <div class="space-y-2.5 text-sm">
+                        @forelse ($pilon->pilonOrigins as $origen)
+                            <div class="flex items-center justify-between rounded-xl border px-4 py-2.5"
+                                 style="background-color: #FFFFFF; border-color: #DEC994;">
+                                <div>
+                                    <p class="font-bold" style="color: #181A18;">
+                                        Lote #{{ $origen->lots_reception_id }} · {{ $origen->lotsReception?->producer ?? 'Productor' }}
+                                    </p>
+                                    <p class="text-xs" style="color: #6B5B28;">
+                                        {{ $origen->lotsReception?->origin ?? '' }}
+                                    </p>
+                                </div>
+                                <span class="font-extrabold" style="color: #284B39;">
+                                    {{ number_format((float) $origen->pounds_contributed, 2) }} lbs
+                                </span>
+                            </div>
+                        @empty
+                            <p class="text-xs" style="color: #6B5B28;">Sin orígenes de lote vinculados.</p>
+                        @endforelse
+                    </div>
                 </div>
 
+                <div class="rounded-3xl border p-6 shadow-sm" style="background-color: #FCF8EC; border-color: #DEC994;">
+                    <h3 class="text-base font-extrabold mb-3" style="color: #284B39;">Lecturas de Temperatura</h3>
+                    <div class="space-y-2.5 text-sm">
+                        @forelse ($pilon->temperatures as $temp)
+                            <div class="flex items-center justify-between rounded-xl border px-4 py-2.5"
+                                 style="background-color: #FFFFFF; border-color: #DEC994;">
+                                <span class="text-xs font-medium" style="color: #6B5B28;">
+                                    {{ optional($temp->date_time)->format('d/m/Y H:i') ?? $temp->date_time }}
+                                </span>
+                                <span class="font-extrabold"
+                                      style="color: {{ (float) $temp->temperature_fahrenheit >= 130 ? '#B91C1C' : '#284B39' }};">
+                                    {{ number_format((float) $temp->temperature_fahrenheit, 2) }} °F
+                                </span>
+                            </div>
+                        @empty
+                            <p class="text-xs" style="color: #6B5B28;">Sin lecturas térmicas registradas.</p>
+                        @endforelse
+                    </div>
+                </div>
             </div>
+
         </div>
     </div>
-
-    <script>
-        function confirmarEliminacion(id) {
-            Swal.fire({
-                title: '¿Eliminar de forma permanente?',
-                text: "Esta acción no se puede deshacer.",
-                icon: 'warning',
-                showCancelButton: true,
-                confirmButtonColor: '#4f46e5',
-                cancelButtonColor: '#ef4444',
-                confirmButtonText: 'Sí, eliminar',
-                cancelButtonText: 'Cancelar',
-                background: '#1e293b',
-                color: '#ffffff',
-                customClass: {
-                    popup: 'rounded-2xl border border-gray-700'
-                }
-            }).then((result) => {
-                if (result.isConfirmed) {
-                    document.getElementById('form-delete-' + id).submit();
-                }
-            })
-        }
-    </script>
 </x-app-layout>

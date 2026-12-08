@@ -2,84 +2,117 @@
 
 namespace App\Http\Controllers;
 
-use Illuminate\Http\Request;
-
 use App\Http\Requests\DetailedDestemmingRequest;
-use App\Models\DetailedDestemming;
+use App\Models\Actividad;
 use App\Models\DestemmingDelivery;
+use App\Models\DetailedDestemming;
 use App\Models\TobaccoClass;
-use Illuminate\Http\RedirectResponse;
-use Illuminate\View\View;   
+use App\Traits\ProtectsTraceabilityIntegrity;
 
 class DetailedDestemmingController extends Controller
 {
-    /**
-     * Display a listing of the resource.
-     */
+    use ProtectsTraceabilityIntegrity;
+
     public function index()
     {
-        $detailed_destemmings = DetailedDestemming::with(['destemming_delivery', 'tobacco_class'])->orderByDesc('id')->paginate(10);
+        $detailedDestemmings = DetailedDestemming::with(['destemmingDelivery.pilon', 'tobaccoClass'])
+            ->orderByDesc('registration_date')
+            ->orderByDesc('id')
+            ->paginate(15);
 
-        return view("detailed_destemmings.index", compact("detailed_destemmings"));
+        return view('detailed_destemmings.index', [
+            'detailed_destemmings' => $detailedDestemmings,
+            'detailedDestemmings'  => $detailedDestemmings,
+        ]);
     }
 
-    /**
-     * Show the form for creating a new resource.
-     */
     public function create()
     {
-        $detailed_destemming = new DetailedDestemming();
-        $destemming_deliverys = DestemmingDelivery::all();
-        $tobacco_classes = TobaccoClass::all();
-        return view('detailed_destemmings.create', compact('detailed_destemming', 'destemming_deliverys', 'tobacco_classes'));
+        $deliveries     = DestemmingDelivery::with(['pilon', 'destemmingPreparation'])
+            ->orderByDesc('delivery_date')
+            ->orderByDesc('id')
+            ->get();
+        $tobaccoClasses = TobaccoClass::orderBy('name')->get();
+
+        return view('detailed_destemmings.create', [
+            'destemming_deliverys'  => $deliveries,
+            'destemming_deliveries' => $deliveries,
+            'destemmingDeliveries'  => $deliveries,
+            'tobacco_classes'       => $tobaccoClasses,
+            'tobaccoClasses'        => $tobaccoClasses,
+        ]);
     }
 
-    /**
-     * Store a newly created resource in storage.
-     */
     public function store(DetailedDestemmingRequest $request)
     {
-        DetailedDestemming::create($request->validated());
-        return redirect()->route('detailed_destemmings.index')->with('success', 'Despalillo detallado creado correctamente.');
+        $detailed = DetailedDestemming::create($request->validated());
+        $detailed->load('tobaccoClass');
+
+        $clase = $detailed->tobaccoClass?->name ?? "Clase #{$detailed->tobacco_classes_id}";
+
+        Actividad::registrar(
+            '3. Despalillo',
+            "Registró despalillo detallado #{$detailed->id} ({$clase}: {$detailed->pounds_tripe} lbs tripa, {$detailed->pounds_sting} lbs picadura)."
+        );
+
+        return redirect()
+            ->route('detailed_destemmings.index')
+            ->with('success', 'Despalillo detallado registrado correctamente.');
     }
 
-    /**
-     * Display the specified resource.
-     */
-    public function show(DetailedDestemming $detailed_destemming)
+    public function show(int|string $id)
     {
-        $detailed_destemming = DetailedDestemming::with(['destemming_delivery', 'tobacco_class'])->findOrFail($detailed_destemming->id);
-        return view('detailed_destemmings.show', compact('detailed_destemming'));
-    }
-    
-    /**
-     * Show the form for editing the specified resource.
-     */
-    public function edit(string $id)
-    {
-        $detailed_destemming = DetailedDestemming::with(['destemming_delivery', 'tobacco_class'])->findOrFail($id);
-        $destemming_deliverys = DestemmingDelivery::all();
-        $tobacco_classes = TobaccoClass::all();
-        return view('detailed_destemmings.edit', compact('detailed_destemming', 'destemming_deliverys', 'tobacco_classes'));
+        $detailed = DetailedDestemming::with(['destemmingDelivery.pilon', 'tobaccoClass'])->findOrFail($id);
+
+        return view('detailed_destemmings.show', [
+            'detailed_destemming' => $detailed,
+            'detailedDestemming'  => $detailed,
+        ]);
     }
 
-    /**
-     * Update the specified resource in storage.
-     */
-    public function update(DetailedDestemmingRequest $request, string $id): RedirectResponse
+    public function edit(int|string $id)
     {
-        $detailed_destemming = DetailedDestemming::with(['destemming_delivery', 'tobacco_class'])->findOrFail($id);
-        $detailed_destemming->update($request->validated());
-        return redirect()->route('detailed_destemmings.index')->with('success', 'Despalillo detallado actualizado correctamente.');
+        $detailed       = DetailedDestemming::findOrFail($id);
+        $deliveries     = DestemmingDelivery::with(['pilon', 'destemmingPreparation'])
+            ->orderByDesc('delivery_date')
+            ->orderByDesc('id')
+            ->get();
+        $tobaccoClasses = TobaccoClass::orderBy('name')->get();
+
+        return view('detailed_destemmings.edit', [
+            'detailed_destemming'   => $detailed,
+            'detailedDestemming'    => $detailed,
+            'destemming_deliverys'  => $deliveries,
+            'destemming_deliveries' => $deliveries,
+            'destemmingDeliveries'  => $deliveries,
+            'tobacco_classes'       => $tobaccoClasses,
+            'tobaccoClasses'        => $tobaccoClasses,
+        ]);
     }
-    
-    /**
-     * Remove the specified resource from storage.
-     */
-    public function destroy(string $id)
+
+    public function update(DetailedDestemmingRequest $request, int|string $id)
     {
-        $detailed_destemming = DetailedDestemming::with(['destemming_delivery', 'tobacco_class'])->findOrFail($id);
-        $detailed_destemming->delete();
-        return redirect()->route('detailed_destemmings.index')->with('success', 'Despalillo detallado eliminado correctamente.');
+        $detailed = DetailedDestemming::findOrFail($id);
+        $detailed->update($request->validated());
+
+        Actividad::registrar(
+            '3. Despalillo',
+            "Actualizó despalillo detallado #{$detailed->id} ({$detailed->pounds_tripe} lbs tripa, {$detailed->pounds_sting} lbs picadura)."
+        );
+
+        return redirect()
+            ->route('detailed_destemmings.index')
+            ->with('success', 'Despalillo detallado actualizado correctamente.');
+    }
+
+    public function destroy(int|string $id)
+    {
+        $detailed = DetailedDestemming::findOrFail($id);
+        $info     = "#{$detailed->id}";
+
+        return $this->safeDelete(function () use ($detailed, $info) {
+            $detailed->delete();
+            Actividad::registrar('3. Despalillo', "Eliminó el despalillo detallado {$info}.");
+        }, 'detailed_destemmings.index', 'Despalillo detallado eliminado correctamente.');
     }
 }

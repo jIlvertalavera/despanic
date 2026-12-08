@@ -19,15 +19,14 @@ class Actividad extends Model
     ];
 
     /**
-     * Función rápida para registrar una actividad en cualquier parte del sistema.
-     * Ejemplo: Actividad::registrar('2. Pilones', 'Inició el giro del Pilón #12');
+     * Registra una entrada en la bitácora de actividades desde controladores, observadores o seeders.
      */
-    public static function registrar($area, $descripcion)
+    public static function registrar(string $area, string $descripcion, ?string $usuarioNombre = null): self
     {
         return self::create([
-            'usuario_nombre' => Auth::user()->name ?? 'Sistema',
-            'area' => $area,
-            'descripcion' => $descripcion,
+            'usuario_nombre' => $usuarioNombre ?: (Auth::user()?->name ?? 'Sistema'),
+            'area'           => $area,
+            'descripcion'    => $descripcion,
         ]);
     }
 }

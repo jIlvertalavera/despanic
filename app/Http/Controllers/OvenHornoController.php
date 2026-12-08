@@ -2,80 +2,100 @@
 
 namespace App\Http\Controllers;
 
-use Illuminate\Http\Request;
-
 use App\Http\Requests\OvenHornoRequest;
-use App\Models\OvenHorno;
+use App\Models\Actividad;
 use App\Models\DryingReception;
-use Illuminate\Http\RedirectResponse;
-use Illuminate\View\View;   
+use App\Models\OvenHorno;
+use App\Traits\ProtectsTraceabilityIntegrity;
 
 class OvenHornoController extends Controller
 {
-    /**
-     * Display a listing of the resource.
-     */
+    use ProtectsTraceabilityIntegrity;
+
     public function index()
     {
-        $oven_hornos = OvenHorno::with(['drying_reception'])->get();
-        return view("oven_hornos.index", compact("oven_hornos"));
+        $ovenHornos = OvenHorno::with('dryingReception')
+            ->orderByDesc('id')
+            ->paginate(15);
+
+        return view('oven_hornos.index', [
+            'oven_hornos' => $ovenHornos,
+            'ovenHornos'  => $ovenHornos,
+        ]);
     }
 
-    /**
-     * Show the form for creating a new resource.
-     */
     public function create()
     {
-        $oven_horno = new OvenHorno();
-        $drying_receptions = DryingReception::all();
-        return view('oven_hornos.create', compact('oven_horno', 'drying_receptions'));
+        $dryingReceptions = DryingReception::orderByDesc('date_income')->orderByDesc('id')->get();
+
+        return view('oven_hornos.create', [
+            'drying_receptions' => $dryingReceptions,
+            'dryingReceptions'  => $dryingReceptions,
+        ]);
     }
 
-    /**
-     * Store a newly created resource in storage.
-     */
     public function store(OvenHornoRequest $request)
     {
-        OvenHorno::create($request->validated());
-        return redirect()->route('oven_hornos.index')->with('success', 'Horno creado correctamente.');
+        $oven = OvenHorno::create($request->validated());
+
+        $temp = $oven->average_temperature !== null ? "{$oven->average_temperature} °F" : 'sin temperatura';
+
+        Actividad::registrar(
+            '4. Secadero',
+            "Registró control de horno #{$oven->id} para recepción #{$oven->drying_reception_id} ({$temp})."
+        );
+
+        return redirect()
+            ->route('oven_hornos.index')
+            ->with('success', 'Registro de horno guardado correctamente.');
     }
 
-    /**
-     * Display the specified resource.
-     */
-    public function show(OvenHorno $oven_horno)
+    public function show(int|string $id)
     {
-        $oven_horno = OvenHorno::with(['drying_reception'])->findOrFail($oven_horno->id);
-        return view('oven_hornos.show', compact('oven_horno'));
-    }
-    
-    /**
-     * Show the form for editing the specified resource.
-     */
-    public function edit(string $id)
-    {
-        $oven_horno = OvenHorno::with(['drying_reception'])->findOrFail($id);
-        $drying_receptions = DryingReception::all();
-        return view('oven_hornos.edit', compact('oven_horno', 'drying_receptions'));
+        $oven = OvenHorno::with('dryingReception')->findOrFail($id);
+
+        return view('oven_hornos.show', [
+            'oven_horno' => $oven,
+            'ovenHorno'  => $oven,
+        ]);
     }
 
-    /**
-     * Update the specified resource in storage.
-     */
-    public function update(OvenHornoRequest $request, string $id): RedirectResponse
+    public function edit(int|string $id)
     {
-        $oven_horno = OvenHorno::with(['drying_reception'])->findOrFail($id);
-        $oven_horno->update($request->validated());
-        return redirect()->route('oven_hornos.index')->with('success', 'Horno actualizado correctamente.');
+        $oven             = OvenHorno::findOrFail($id);
+        $dryingReceptions = DryingReception::orderByDesc('date_income')->orderByDesc('id')->get();
+
+        return view('oven_hornos.edit', [
+            'oven_horno'        => $oven,
+            'ovenHorno'         => $oven,
+            'drying_receptions' => $dryingReceptions,
+            'dryingReceptions'  => $dryingReceptions,
+        ]);
     }
-    
-    /**
-     * Remove the specified resource from storage.
-     */
-    public function destroy(string $id)
+
+    public function update(OvenHornoRequest $request, int|string $id)
     {
-        $oven_horno = OvenHorno::with(['drying_reception'])->findOrFail($id);
-        $oven_horno->delete();
-        return redirect()->route('oven_hornos.index')->with('success', 'Horno eliminado correctamente.');
+        $oven = OvenHorno::findOrFail($id);
+        $oven->update($request->validated());
+
+        Actividad::registrar(
+            '4. Secadero',
+            "Actualizó control de horno #{$oven->id} (Recepción #{$oven->drying_reception_id})."
+        );
+
+        return redirect()
+            ->route('oven_hornos.index')
+            ->with('success', 'Registro de horno actualizado correctamente.');
+    }
+
+    public function destroy(int|string $id)
+    {
+        $oven = OvenHorno::findOrFail($id);
+        $info = "#{$oven->id}";
+
+        return $this->safeDelete(function () use ($oven, $info) {
+            $oven->delete();
+            Actividad::registrar('4. Secadero', "Eliminó el registro de horno {$info}.");
+        }, 'oven_hornos.index', 'Registro de horno eliminado correctamente.');
     }
 }

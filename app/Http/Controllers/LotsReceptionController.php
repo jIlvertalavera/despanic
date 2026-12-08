@@ -2,74 +2,100 @@
 
 namespace App\Http\Controllers;
 
-use Illuminate\Http\Request;
-use App\Models\LotsReception;
 use App\Http\Requests\LotsReceptionRequest;
+use App\Models\Actividad;
+use App\Models\LotsReception;
+use App\Traits\ProtectsTraceabilityIntegrity;
 
 class LotsReceptionController extends Controller
 {
-    /**
-     * Display a listing of the resource.
-     */
+    use ProtectsTraceabilityIntegrity;
+
     public function index()
     {
-        $lotsReceptions = LotsReception::orderByDesc("id")->get();
-        return view("lots_reception.index", compact("lotsReceptions"));
+        $lotsReceptions = LotsReception::withCount(['lotsDetails', 'pilonOrigins'])
+            ->orderByDesc('date')
+            ->orderByDesc('id')
+            ->paginate(15);
+
+        return view('lots_receptions.index', [
+            'lots_receptions' => $lotsReceptions,
+            'lotsReceptions'  => $lotsReceptions,
+        ]);
     }
 
-    /**
-     * Show the form for creating a new resource.
-     */
     public function create()
     {
-        $lotReception = new LotsReception();
-        return view("lots_reception.create", compact("lotReception"));
+        return view('lots_receptions.create');
     }
 
-    /**
-     * Store a newly created resource in storage.
-     */
     public function store(LotsReceptionRequest $request)
     {
-        LotsReception::create($request->validated());
-        return redirect()->route("lots_receptions.index")->with("success", "La recepción de lote se ha creado correctamente.");
+        $lot = LotsReception::create($request->validated());
+
+        Actividad::registrar(
+            '1. Recepción',
+            "Registró recepción de lote #{$lot->id} de {$lot->producer} ({$lot->pounds_received} lbs)."
+        );
+
+        return redirect()
+            ->route('lots_receptions.index')
+            ->with('success', 'Recepción de lote registrada correctamente.');
     }
 
-    /**
-     * Display the specified resource.
-     */
-    public function show(string $id)
+    public function show(int|string $id)
     {
-        $lotReception = LotsReception::findOrFail($id);
-        return view("lots_reception.show", compact("lotReception"));
+        $lot = LotsReception::with(['lotsDetails', 'pilonOrigins.pilon'])->findOrFail($id);
+
+        return view('lots_receptions.show', [
+            'lots_reception' => $lot,
+            'lotsReception'  => $lot,
+        ]);
     }
 
-    /**
-     * Show the form for editing the specified resource.
-     */
-    public function edit(string $id)
+    public function edit(int|string $id)
     {
-        $lotReception = LotsReception::findOrFail($id);
-        return view("lots_reception.edit", compact("lotReception"));
+        $lot = LotsReception::findOrFail($id);
+
+        return view('lots_receptions.edit', [
+            'lots_reception' => $lot,
+            'lotsReception'  => $lot,
+        ]);
     }
 
-    /**
-     * Update the specified resource in storage.
-     */
-    public function update(LotsReceptionRequest $request, string $id)
+    public function update(LotsReceptionRequest $request, int|string $id)
     {
-        $lotReception = LotsReception::findOrFail($id);
-        $lotReception->update($request->validated());
-        return redirect()->route("lots_receptions.index")->with("success", "La recepción de lote se ha actualizado correctamente.");
+        $lot = LotsReception::findOrFail($id);
+        $lot->update($request->validated());
+
+        Actividad::registrar(
+            '1. Recepción',
+            "Actualizó recepción de lote #{$lot->id} de {$lot->producer}."
+        );
+
+        return redirect()
+            ->route('lots_receptions.index')
+            ->with('success', 'Recepción de lote actualizada correctamente.');
     }
-    
-    /**
-     * Remove the specified resource from storage.
-     */
-    public function destroy(string $id)
+
+    public function destroy(int|string $id)
     {
-        $lotReception = LotsReception::findOrFail($id);
-        $lotReception->delete();
-        return redirect()->route("lots_receptions.index")->with("success", "La recepción de lote se ha eliminado correctamente.");
+        $lot = LotsReception::findOrFail($id);
+
+        $bloqueo = $this->blockIfHasDependencies($lot->id, [
+            'lots_details'  => ['column' => 'lots_reception_id', 'label' => 'detalles de corte'],
+            'pilon_origins' => ['column' => 'lots_reception_id', 'label' => 'aportes a pilones'],
+        ]);
+
+        if ($bloqueo) {
+            return back()->with('error', $bloqueo);
+        }
+
+        $info = "#{$lot->id} ({$lot->producer})";
+
+        return $this->safeDelete(function () use ($lot, $info) {
+            $lot->delete();
+            Actividad::registrar('1. Recepción', "Eliminó la recepción de lote {$info}.");
+        }, 'lots_receptions.index', 'Recepción de lote eliminada correctamente.');
     }
 }

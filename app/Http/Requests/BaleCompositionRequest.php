@@ -2,53 +2,33 @@
 
 namespace App\Http\Requests;
 
-use Illuminate\Contracts\Validation\ValidationRule;
-use Illuminate\Foundation\Http\FormRequest;
-
-class BaleCompositionRequest extends FormRequest
+class BaleCompositionRequest extends BaseDespanicRequest
 {
-    /**
-     * Determine if the user is authorized to make this request.
-     */
-    public function authorize(): bool
-    {
-        return true;
-    }
-
-    /**
-     * Get the validation rules that apply to the request.
-     *
-     * @return array<string, ValidationRule|array<mixed>|string>
-     */
     public function rules(): array
     {
         return [
-            'drying_reception_id' => "required",
-            'bale_drying_id' => "required",
-            'pounds_contributed' => "decimal:0,2|required",
-            'remant' => "decimal:0,2|required",
+            'pounds_contributed'  => ['required', 'numeric', 'min:0.1', 'max:500'],
+            'remant'              => ['required', 'numeric', 'min:0', 'max:500'],
+            'drying_reception_id' => ['required', 'integer', 'exists:drying_receptions,id'],
+            'bale_drying_id'      => ['required', 'integer', 'exists:bale_dryings,id'],
         ];
     }
 
     public function messages(): array
     {
         return [
-            'drying_reception_id' => 'required|exists:drying_receptions,id',
-            'bale_drying_id' => 'required|exists:bale_dryings,id',
-            'pounds_contributed' => 'required|decimal:0,2',
-            'remant' => 'required|decimal:0,2',
-
-            'drying_reception_id.required' => 'El campo es requerido',
-            'drying_reception_id.exists' => 'La recepción de secado seleccionada no existe',
-
-            'bale_drying_id.required' => 'El campo es requerido',
-            'bale_drying_id.exists' => 'El fardo de secado seleccionado no existe',
-
-            'pounds_contributed.required' => 'El campo es requerido',
-            'pounds_contributed.decimal' => 'El campo libras aportadas solo permite un máximo de 2 decimales',
-
-            'remant.required' => 'El campo es requerido',
-            'remant.decimal' => 'El campo remanente solo permite un máximo de 2 decimales',
+            'pounds_contributed.required'  => 'Debes ingresar las libras aportadas a la composición.',
+            'pounds_contributed.numeric'   => 'Las libras aportadas deben ser un valor numérico.',
+            'pounds_contributed.min'       => 'Las libras aportadas deben ser mayores a 0.',
+            'pounds_contributed.max'       => 'Las libras aportadas no pueden superar 500 lbs por paca.',
+            'remant.required'              => 'Debes ingresar el remanente en libras (usa 0 si no sobró).',
+            'remant.numeric'               => 'El remanente debe ser un valor numérico.',
+            'remant.min'                   => 'El remanente no puede ser negativo.',
+            'remant.max'                   => 'El remanente no puede superar las 500 libras.',
+            'drying_reception_id.required' => 'Debes seleccionar la recepción de secado de origen.',
+            'drying_reception_id.exists'   => 'La recepción de secado seleccionada no existe.',
+            'bale_drying_id.required'      => 'Debes seleccionar la paca de secado correspondiente.',
+            'bale_drying_id.exists'        => 'La paca de secado seleccionada no existe.',
         ];
     }
 }

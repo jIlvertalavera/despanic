@@ -2,80 +2,105 @@
 
 namespace App\Http\Controllers;
 
-use Illuminate\Http\Request;
-
 use App\Http\Requests\BalePackagingRequest;
-use App\Models\BalePackaging;
+use App\Models\Actividad;
 use App\Models\BaleDrying;
-use Illuminate\Http\RedirectResponse;
-use Illuminate\View\View;   
+use App\Models\BalePackaging;
+use App\Traits\ProtectsTraceabilityIntegrity;
 
 class BalePackagingController extends Controller
 {
-    /**
-     * Display a listing of the resource.
-     */
+    use ProtectsTraceabilityIntegrity;
+
     public function index()
     {
-        $bale_packagings = BalePackaging::with(['bale_drying'])->get();
-        return view("bale_packagings.index", compact("bale_packagings"));
+        $balePackagings = BalePackaging::with('baleDrying.tobaccoClass')
+            ->orderByDesc('packing_date')
+            ->orderByDesc('id')
+            ->paginate(15);
+
+        return view('bale_packagings.index', [
+            'bale_packagings' => $balePackagings,
+            'balePackagings'  => $balePackagings,
+        ]);
     }
 
-    /**
-     * Show the form for creating a new resource.
-     */
     public function create()
     {
-        $bale_packaging = new BalePackaging();
-        $bale_dryings = BaleDrying::all();
-        return view('bale_packagings.create', compact('bale_packaging', 'bale_dryings'));
+        $baleDryings = BaleDrying::with('tobaccoClass')
+            ->orderByDesc('packaging_date')
+            ->orderByDesc('id')
+            ->get();
+
+        return view('bale_packagings.create', [
+            'bale_dryings' => $baleDryings,
+            'baleDryings'  => $baleDryings,
+        ]);
     }
 
-    /**
-     * Store a newly created resource in storage.
-     */
     public function store(BalePackagingRequest $request)
     {
-        BalePackaging::create($request->validated());
-        return redirect()->route('bale_packagings.index')->with('success', 'Empacado de fardo creado correctamente.');
+        $packaging = BalePackaging::create($request->validated());
+
+        Actividad::registrar(
+            '5. Pacas',
+            "Empacó paca {$packaging->bale_number} ({$packaging->class_name}, {$packaging->net_weight} lbs, Estado: {$packaging->status_bale})."
+        );
+
+        return redirect()
+            ->route('bale_packagings.index')
+            ->with('success', "Paca {$packaging->bale_number} empacada correctamente.");
     }
 
-    /**
-     * Display the specified resource.
-     */
-    public function show(BalePackaging $bale_packaging)
+    public function show(int|string $id)
     {
-        $bale_packaging = BalePackaging::with(['bale_drying'])->findOrFail($bale_packaging->id);
-        return view('bale_packagings.show', compact('bale_packaging'));
-    }
-    
-    /**
-     * Show the form for editing the specified resource.
-     */
-    public function edit(string $id)
-    {
-        $bale_packaging = BalePackaging::with(['bale_drying'])->findOrFail($id);
-        $bale_dryings = BaleDrying::all();
-        return view('bale_packagings.edit', compact('bale_packaging', 'bale_dryings'));
+        $packaging = BalePackaging::with('baleDrying.tobaccoClass')->findOrFail($id);
+
+        return view('bale_packagings.show', [
+            'bale_packaging' => $packaging,
+            'balePackaging'  => $packaging,
+        ]);
     }
 
-    /**
-     * Update the specified resource in storage.
-     */
-    public function update(BalePackagingRequest $request, string $id): RedirectResponse
+    public function edit(int|string $id)
     {
-        $bale_packaging = BalePackaging::with(['bale_drying'])->findOrFail($id);
-        $bale_packaging->update($request->validated());
-        return redirect()->route('bale_packagings.index')->with('success', 'Empacado de fardo actualizado correctamente.');
+        $packaging   = BalePackaging::findOrFail($id);
+        $baleDryings = BaleDrying::with('tobaccoClass')
+            ->orderByDesc('packaging_date')
+            ->orderByDesc('id')
+            ->get();
+
+        return view('bale_packagings.edit', [
+            'bale_packaging' => $packaging,
+            'balePackaging'  => $packaging,
+            'bale_dryings'   => $baleDryings,
+            'baleDryings'    => $baleDryings,
+        ]);
     }
-    
-    /**
-     * Remove the specified resource from storage.
-     */
-    public function destroy(string $id)
+
+    public function update(BalePackagingRequest $request, int|string $id)
     {
-        $bale_packaging = BalePackaging::with(['bale_drying'])->findOrFail($id);
-        $bale_packaging->delete();
-        return redirect()->route('bale_packagings.index')->with('success', 'Empacado de fardo eliminado correctamente.');
+        $packaging = BalePackaging::findOrFail($id);
+        $packaging->update($request->validated());
+
+        Actividad::registrar(
+            '5. Pacas',
+            "Actualizó empaque de paca {$packaging->bale_number} (Estado: {$packaging->status_bale})."
+        );
+
+        return redirect()
+            ->route('bale_packagings.index')
+            ->with('success', "Paca {$packaging->bale_number} actualizada correctamente.");
+    }
+
+    public function destroy(int|string $id)
+    {
+        $packaging = BalePackaging::findOrFail($id);
+        $numero    = $packaging->bale_number;
+
+        return $this->safeDelete(function () use ($packaging, $numero) {
+            $packaging->delete();
+            Actividad::registrar('5. Pacas', "Eliminó el empaque de paca {$numero}.");
+        }, 'bale_packagings.index', 'Empaque de paca eliminado correctamente.');
     }
 }

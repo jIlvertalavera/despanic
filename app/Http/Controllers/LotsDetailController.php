@@ -2,83 +2,98 @@
 
 namespace App\Http\Controllers;
 
-use Illuminate\Http\Request;
-
 use App\Http\Requests\LotsDetailRequest;
+use App\Models\Actividad;
 use App\Models\LotsDetail;
 use App\Models\LotsReception;
-use Illuminate\Http\RedirectResponse;
-use Illuminate\View\View;   
-
+use App\Traits\ProtectsTraceabilityIntegrity;
 
 class LotsDetailController extends Controller
 {
-    /**
-     * Display a listing of the resource.
-     */
+    use ProtectsTraceabilityIntegrity;
+
     public function index()
     {
-        $lots_details = LotsDetail::with("lots_reception")->get();
-        return view("lots_details.index", compact("lots_details"));
+        $lotsDetails = LotsDetail::with('lotsReception')
+            ->orderByDesc('id')
+            ->paginate(15);
+
+        return view('lots_details.index', [
+            'lots_details' => $lotsDetails,
+            'lotsDetails'  => $lotsDetails,
+        ]);
     }
 
-    /**
-     * Show the form for creating a new resource.
-     */
     public function create()
     {
-        $lot_detail = new LotsDetail();
-        $lots_receptions = LotsReception::all();
-        return view('lots_details.create', compact('lot_detail', 'lots_receptions'));
+        $lotsReceptions = LotsReception::orderByDesc('date')->orderByDesc('id')->get();
+
+        return view('lots_details.create', [
+            'lots_receptions' => $lotsReceptions,
+            'lotsReceptions'  => $lotsReceptions,
+        ]);
     }
 
-    /**
-     * Store a newly created resource in storage.
-     */
     public function store(LotsDetailRequest $request)
     {
-        LotsDetail::create($request->validated());
-        return redirect()->route('lots_details.index')->with('success', 'Detalles del lote creados correctamente.');
+        $detail = LotsDetail::create($request->validated());
+
+        Actividad::registrar(
+            '1. Recepción',
+            "Registró detalle {$detail->cut_number} ({$detail->pounds} lbs, {$detail->quality}) en lote #{$detail->lots_reception_id}."
+        );
+
+        return redirect()
+            ->route('lots_details.index')
+            ->with('success', 'Detalle de lote registrado correctamente.');
     }
 
-    /**
-     * Display the specified resource.
-     */
-    public function show(string $id)
+    public function show(int|string $id)
     {
-        $lot_detail = LotsDetail::with('lots_reception')->findOrFail($id);
-        return view('lots_details.show', compact('lot_detail'));
-    }
-    
+        $detail = LotsDetail::with('lotsReception')->findOrFail($id);
 
-    /**
-     * Show the form for editing the specified resource.
-     */
-    public function edit(string $id)
-    {
-        $lot_detail = LotsDetail::with('lots_reception')->findOrFail($id);
-        $lots_receptions = LotsReception::all();
-        return view('lots_details.edit', compact('lot_detail', 'lots_receptions'));
+        return view('lots_details.show', [
+            'lots_detail' => $detail,
+            'lotsDetail'  => $detail,
+        ]);
     }
 
-    /**
-     * Update the specified resource in storage.
-     */
-    public function update(LotsDetailRequest $request, string $id): RedirectResponse
+    public function edit(int|string $id)
     {
-        $lot_detail = LotsDetail::with('lots_reception')->findOrFail($id);
-        $lot_detail->update($request->validated());
-        return redirect()->route('lots_details.index')->with('success', 'Detalles del lote actualizados correctamente.');
-    }
-    
+        $detail         = LotsDetail::findOrFail($id);
+        $lotsReceptions = LotsReception::orderByDesc('date')->orderByDesc('id')->get();
 
-    /**
-     * Remove the specified resource from storage.
-     */
-    public function destroy(string $id)
+        return view('lots_details.edit', [
+            'lots_detail'     => $detail,
+            'lotsDetail'      => $detail,
+            'lots_receptions' => $lotsReceptions,
+            'lotsReceptions'  => $lotsReceptions,
+        ]);
+    }
+
+    public function update(LotsDetailRequest $request, int|string $id)
     {
-        $lot_detail = LotsDetail::with('lots_reception')->findOrFail($id);
-        $lot_detail->delete();
-        return redirect()->route('lots_details.index')->with('success', 'Detalles del lote eliminados correctamente.');
+        $detail = LotsDetail::findOrFail($id);
+        $detail->update($request->validated());
+
+        Actividad::registrar(
+            '1. Recepción',
+            "Actualizó detalle #{$detail->id} ({$detail->cut_number}) del lote #{$detail->lots_reception_id}."
+        );
+
+        return redirect()
+            ->route('lots_details.index')
+            ->with('success', 'Detalle de lote actualizado correctamente.');
+    }
+
+    public function destroy(int|string $id)
+    {
+        $detail = LotsDetail::findOrFail($id);
+        $info   = "#{$detail->id} ({$detail->cut_number})";
+
+        return $this->safeDelete(function () use ($detail, $info) {
+            $detail->delete();
+            Actividad::registrar('1. Recepción', "Eliminó el detalle de lote {$info}.");
+        }, 'lots_details.index', 'Detalle de lote eliminado correctamente.');
     }
 }

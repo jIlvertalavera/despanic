@@ -2,74 +2,100 @@
 
 namespace App\Http\Controllers;
 
-use Illuminate\Http\Request;
-use App\Models\TobaccoClass;
 use App\Http\Requests\TobaccoClassRequest;
+use App\Models\Actividad;
+use App\Models\TobaccoClass;
+use App\Traits\ProtectsTraceabilityIntegrity;
 
 class TobaccoClassController extends Controller
 {
-    /**
-     * Display a listing of the resource.
-     */
+    use ProtectsTraceabilityIntegrity;
+
     public function index()
     {
-        $tobaccoClasses = TobaccoClass::orderByDesc("id")->orderByDesc('id')->paginate(10);
-        return view("tobacco_classes.index", compact("tobaccoClasses"));
+        $tobaccoClasses = TobaccoClass::orderBy('name')->paginate(15);
+
+        return view('tobacco_classes.index', [
+            'tobacco_classes' => $tobaccoClasses,
+            'tobaccoClasses'  => $tobaccoClasses,
+        ]);
     }
 
-    /**
-     * Show the form for creating a new resource.
-     */
     public function create()
     {
-        $tobaccoClass = new TobaccoClass();
-        return view("tobacco_classes.create", compact("tobaccoClass"));
+        return view('tobacco_classes.create');
     }
 
-    /**
-     * Store a newly created resource in storage.
-     */
     public function store(TobaccoClassRequest $request)
     {
-        TobaccoClass::create($request->validated());
-        return redirect()->route("tobacco_classes.index")->with("success", "La clase de tabaco se ha registrado correctamente.");
+        $tobaccoClass = TobaccoClass::create($request->validated());
+
+        Actividad::registrar(
+            'Administración',
+            "Registró la clase de tabaco {$tobaccoClass->code} - {$tobaccoClass->name}."
+        );
+
+        return redirect()
+            ->route('tobacco_classes.index')
+            ->with('success', 'Clase de tabaco registrada correctamente.');
     }
 
-    /**
-     * Display the specified resource.
-     */
-    public function show(string $id)
+    public function show(int|string $id)
     {
         $tobaccoClass = TobaccoClass::findOrFail($id);
-        return view("tobacco_classes.show", compact("tobaccoClass"));
+
+        return view('tobacco_classes.show', [
+            'tobacco_class' => $tobaccoClass,
+            'tobaccoClass'  => $tobaccoClass,
+        ]);
     }
 
-    /**
-     * Show the form for editing the specified resource.
-     */
-    public function edit(string $id)
+    public function edit(int|string $id)
     {
         $tobaccoClass = TobaccoClass::findOrFail($id);
-        return view("tobacco_classes.edit", compact("tobaccoClass"));
+
+        return view('tobacco_classes.edit', [
+            'tobacco_class' => $tobaccoClass,
+            'tobaccoClass'  => $tobaccoClass,
+        ]);
     }
 
-    /**
-     * Update the specified resource in storage.
-     */
-    public function update(TobaccoClassRequest $request, string $id)
+    public function update(TobaccoClassRequest $request, int|string $id)
     {
         $tobaccoClass = TobaccoClass::findOrFail($id);
         $tobaccoClass->update($request->validated());
-        return redirect()->route("tobacco_classes.index")->with("success", "La clase de tabaco se ha actualizado correctamente.");
+
+        Actividad::registrar(
+            'Administración',
+            "Actualizó la clase de tabaco {$tobaccoClass->code} - {$tobaccoClass->name}."
+        );
+
+        return redirect()
+            ->route('tobacco_classes.index')
+            ->with('success', 'Clase de tabaco actualizada correctamente.');
     }
-    
-    /**
-     * Remove the specified resource from storage.
-     */
-    public function destroy(string $id)
+
+    public function destroy(int|string $id)
     {
         $tobaccoClass = TobaccoClass::findOrFail($id);
-        $tobaccoClass->delete();
-        return redirect()->route("tobacco_classes.index")->with("success", "La clase de tabaco se ha eliminado correctamente.");      
+
+        $bloqueo = $this->blockIfHasDependencies($tobaccoClass->id, [
+            'detailed_destemmings' => ['column' => 'tobacco_classes_id', 'label' => 'despalillos detallados'],
+            'destemming_drawers'   => ['column' => 'tobacco_classes_id', 'label' => 'cajones de despalillo'],
+            'drawers_entries'      => ['column' => 'tobacco_classes_id', 'label' => 'entradas de cajones a secadero'],
+            'exit_dryings'         => ['column' => 'tobacco_classes_id', 'label' => 'salidas de secado'],
+            'bale_dryings'         => ['column' => 'tobacco_classes_id', 'label' => 'pacas de secado'],
+        ]);
+
+        if ($bloqueo) {
+            return back()->with('error', $bloqueo);
+        }
+
+        $codigo = $tobaccoClass->code;
+
+        return $this->safeDelete(function () use ($tobaccoClass, $codigo) {
+            $tobaccoClass->delete();
+            Actividad::registrar('Administración', "Eliminó la clase de tabaco {$codigo}.");
+        }, 'tobacco_classes.index', 'Clase de tabaco eliminada correctamente.');
     }
 }

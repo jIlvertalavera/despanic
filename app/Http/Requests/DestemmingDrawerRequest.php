@@ -2,59 +2,56 @@
 
 namespace App\Http\Requests;
 
-use Illuminate\Contracts\Validation\ValidationRule;
-use Illuminate\Foundation\Http\FormRequest;
+use Carbon\Carbon;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\Validator;
 
-class DestemmingDrawerRequest extends FormRequest
+class DestemmingDrawerRequest extends BaseDespanicRequest
 {
-    /**
-     * Determine if the user is authorized to make this request.
-     */
-    public function authorize(): bool
-    {
-        return true;
-    }
-
-    /**
-     * Get the validation rules that apply to the request.
-     *
-     * @return array<string, ValidationRule|array<mixed>|string>
-     */
     public function rules(): array
     {
         return [
-            'pilon_id'=>"required",
-            'tobacco_classes_id'=>"required",
-            'number'=>"string|required||min:1|max:50",
-            'pounds_tripe'=>"numeric|required||min:0|max:5000|decimal:0,2",
-            'collection_date'=>"date|required",
+            'number'             => ['required', 'string', 'min:1', 'max:50'],
+            'pounds_tripe'       => ['required', 'numeric', 'min:0.1', 'max:99999999.99'],
+            'collection_date'    => ['required', 'date', 'after_or_equal:2020-01-01', 'before_or_equal:today'],
+            'pilon_id'           => ['required', 'integer', 'exists:pilons,id'],
+            'tobacco_classes_id' => ['required', 'integer', 'exists:tobacco_classes,id'],
         ];
     }
 
-    public function messages():array
+    public function messages(): array
     {
-        return[
-            
-            'pilon_id' => 'required|exists:pilons,id',
-            'pilon_id.required'=>'El campo es requerido',
-
-            'tobacco_classes_id' => 'required|exists:tobacco_classes,id',
-            'tobacco_classes_id.required'=>'El campo es requerido',
-
-            'number.string'=>'El campo numero solo permite caracteres',
-            'number.required'=>'El campo es requerido',
-            'number.min'=>'El minimo de caracteres es 1',
-            'number.max'=>'El maximo de caracteres es 50',
-
-            'pounds_tripe.numeric'=>'El campo libras tripa solo permite numeros',
-            'pounds_tripe.required'=>'El campo es requerido',
-            'pounds_tripe.min'=>'El valor minimo permitido es 0',
-            'pounds_tripe.max'=>'El valor maximo permitido es 5000',
-            'pounds_tripe.decimal'=>'El campo libras tripa solo permite un máximo de 2 decimales',
-
-            'collection_date.date'=>'El campo solo permite fecha',
-            'collection_date.required'=>'El campo es requerido',
-
+        return [
+            'number.required'                 => 'El número o código del cajón es obligatorio.',
+            'number.max'                      => 'El número de cajón no puede superar los 50 caracteres.',
+            'pounds_tripe.required'           => 'Debes ingresar las libras de tripa en el cajón.',
+            'pounds_tripe.numeric'            => 'Las libras del cajón deben ser un número válido.',
+            'pounds_tripe.min'                => 'El cajón debe registrar al menos 0.1 libras.',
+            'pounds_tripe.max'                => 'Las libras del cajón superan el límite permitido.',
+            'collection_date.required'        => 'La fecha de recolección es obligatoria.',
+            'collection_date.date'            => 'La fecha de recolección no es válida.',
+            'collection_date.after_or_equal'  => 'La fecha de recolección no puede ser anterior al año 2020.',
+            'collection_date.before_or_equal' => 'La fecha de recolección no puede ser futura.',
+            'pilon_id.required'               => 'Debes seleccionar el pilón de origen.',
+            'pilon_id.integer'                => 'El pilón seleccionado no es válido.',
+            'pilon_id.exists'                 => 'El pilón seleccionado no existe.',
+            'tobacco_classes_id.required'     => 'Debes seleccionar la clase de tabaco del cajón.',
+            'tobacco_classes_id.integer'      => 'La clase de tabaco seleccionada no es válida.',
+            'tobacco_classes_id.exists'       => 'La clase de tabaco seleccionada no existe.',
         ];
+    }
+
+    public function withValidator(Validator $validator): void
+    {
+        $validator->after(function (Validator $validator) {
+            if ($validator->errors()->isNotEmpty()) {
+                return;
+            }
+
+            $pilon = DB::table('pilons')->where('id', $this->input('pilon_id'))->first();
+            if ($pilon && Carbon::parse($this->input('collection_date'))->lt(Carbon::parse($pilon->assembly_date)->startOfDay())) {
+                $validator->errors()->add('collection_date', 'La fecha de recolección no puede ser anterior al armado del pilón (' . Carbon::parse($pilon->assembly_date)->format('d/m/Y') . ').');
+            }
+        });
     }
 }

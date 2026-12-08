@@ -2,81 +2,111 @@
 
 namespace App\Http\Controllers;
 
-use Illuminate\Http\Request;
-
 use App\Http\Requests\DestemmingPreparationRequest;
+use App\Models\Actividad;
 use App\Models\DestemmingPreparation;
 use App\Models\Pilon;
-use Illuminate\Http\RedirectResponse;
-use Illuminate\View\View;   
+use App\Traits\ProtectsTraceabilityIntegrity;
 
 class DestemmingPreparationController extends Controller
 {
-    /**
-     * Display a listing of the resource.
-     */
- public function index()
-{
-    $destemming_preparations = DestemmingPreparation::with('pilon') ->orderByDesc('id') ->paginate(10);
+    use ProtectsTraceabilityIntegrity;
 
-    return view('destemming_preparations.index', compact('destemming_preparations'));
-}
+    public function index()
+    {
+        $preparations = DestemmingPreparation::with('pilon')
+            ->withCount('destemmingDeliveries')
+            ->orderByDesc('wet_date')
+            ->orderByDesc('id')
+            ->paginate(15);
 
-    /**
-     * Show the form for creating a new resource.
-     */
+        return view('destemming_preparations.index', [
+            'destemming_preparations' => $preparations,
+            'destemmingPreparations'  => $preparations,
+            'preparations'            => $preparations,
+        ]);
+    }
+
     public function create()
     {
-        $destemming_preparation = new DestemmingPreparation();
-        $pilons = Pilon::all();
-        return view('destemming_preparations.create', compact('destemming_preparation', 'pilons'));
+        $pilons = Pilon::orderByDesc('assembly_date')->get();
+
+        return view('destemming_preparations.create', compact('pilons'));
     }
 
-    /**
-     * Store a newly created resource in storage.
-     */
     public function store(DestemmingPreparationRequest $request)
     {
-        DestemmingPreparation::create($request->validated());
-        return redirect()->route('destemming_preparations.index')->with('success', 'Preparación de despalillo creada correctamente.');
+        $preparation = DestemmingPreparation::create($request->validated());
+        $preparation->load('pilon');
+
+        $pilonNum = $preparation->pilon?->number ?? "#{$preparation->pilon_id}";
+
+        Actividad::registrar(
+            '3. Despalillo',
+            "Registró preparación de despalillo #{$preparation->id} del pilón {$pilonNum} ({$preparation->bag_quantity} sacos, {$preparation->pound_entry} lbs)."
+        );
+
+        return redirect()
+            ->route('destemming_preparations.index')
+            ->with('success', 'Preparación de despalillo registrada correctamente.');
     }
 
-    /**
-     * Display the specified resource.
-     */
-    public function show(DestemmingPreparation $destemming_preparation)
+    public function show(int|string $id)
     {
-        $destemming_preparation = DestemmingPreparation::with('pilon')->findOrFail($destemming_preparation->id);
-        return view('destemming_preparations.show', compact('destemming_preparation'));
-    }
-    
-    /**
-     * Show the form for editing the specified resource.
-     */
-    public function edit(string $id)
-    {
-        $destemming_preparation = DestemmingPreparation::with('pilon')->findOrFail($id);
-        $pilons = Pilon::all();
-        return view('destemming_preparations.edit', compact('destemming_preparation', 'pilons'));
+        $preparation = DestemmingPreparation::with(['pilon', 'destemmingDeliveries'])->findOrFail($id);
+
+        return view('destemming_preparations.show', [
+            'destemming_preparation' => $preparation,
+            'destemmingPreparation'  => $preparation,
+            'preparation'            => $preparation,
+        ]);
     }
 
-    /**
-     * Update the specified resource in storage.
-     */
-    public function update(DestemmingPreparationRequest $request, string $id): RedirectResponse
+    public function edit(int|string $id)
     {
-        $destemming_preparation = DestemmingPreparation::with('pilon')->findOrFail($id);
-        $destemming_preparation->update($request->validated());
-        return redirect()->route('destemming_preparations.index')->with('success', 'Preparación de despalillo actualizada correctamente.');
+        $preparation = DestemmingPreparation::findOrFail($id);
+        $pilons      = Pilon::orderByDesc('assembly_date')->get();
+
+        return view('destemming_preparations.edit', [
+            'destemming_preparation' => $preparation,
+            'destemmingPreparation'  => $preparation,
+            'preparation'            => $preparation,
+            'pilons'                 => $pilons,
+        ]);
     }
-    
-    /**
-     * Remove the specified resource from storage.
-     */
-    public function destroy(string $id)
+
+    public function update(DestemmingPreparationRequest $request, int|string $id)
     {
-        $destemming_preparation = DestemmingPreparation::with('pilon')->findOrFail($id);
-        $destemming_preparation->delete();
-        return redirect()->route('destemming_preparations.index')->with('success', 'Preparación de despalillo eliminada correctamente.');
+        $preparation = DestemmingPreparation::findOrFail($id);
+        $preparation->update($request->validated());
+
+        Actividad::registrar(
+            '3. Despalillo',
+            "Actualizó preparación de despalillo #{$preparation->id} ({$preparation->bag_quantity} sacos, {$preparation->pound_entry} lbs)."
+        );
+
+        return redirect()
+            ->route('destemming_preparations.index')
+            ->with('success', 'Preparación de despalillo actualizada correctamente.');
+    }
+
+    public function destroy(int|string $id)
+    {
+        $preparation = DestemmingPreparation::findOrFail($id);
+
+        $bloqueo = $this->blockIfHasDependencies($preparation->id, [
+            'destemming_deliveries' => ['column' => 'destemming_preparation_id', 'label' => 'entregas a despalillo'],
+        ]);
+
+        if ($bloqueo) {
+            return back()->with('error', $bloqueo);
+        }
+
+        $info = "#{$preparation->id}";
+
+        return $this->safeDelete(function () use ($preparation, $info) {
+            $preparation->delete();
+            Actividad::registrar('3. Despalillo', "Eliminó la preparación de despalillo {$info}.");
+        }, 'destemming_preparations.index', 'Preparación de despalillo eliminada correctamente.');
     }
 }

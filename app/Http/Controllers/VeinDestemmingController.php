@@ -2,80 +2,98 @@
 
 namespace App\Http\Controllers;
 
-use Illuminate\Http\Request;
-
 use App\Http\Requests\VeinDestemmingRequest;
-use App\Models\VeinDestemming;
+use App\Models\Actividad;
 use App\Models\Pilon;
-use Illuminate\Http\RedirectResponse;
-use Illuminate\View\View;   
+use App\Models\VeinDestemming;
+use App\Traits\ProtectsTraceabilityIntegrity;
 
 class VeinDestemmingController extends Controller
 {
-    /**
-     * Display a listing of the resource.
-     */
+    use ProtectsTraceabilityIntegrity;
+
     public function index()
     {
-        $vein_destemmings = VeinDestemming::with("pilon")->get();
-        return view("vein_destemmings.index", compact("vein_destemmings"));
+        $veinDestemmings = VeinDestemming::with('pilon')
+            ->orderByDesc('date_weighing')
+            ->orderByDesc('id')
+            ->paginate(15);
+
+        return view('vein_destemmings.index', [
+            'vein_destemmings' => $veinDestemmings,
+            'veinDestemmings'  => $veinDestemmings,
+        ]);
     }
 
-    /**
-     * Show the form for creating a new resource.
-     */
     public function create()
     {
-        $vein_destemming = new VeinDestemming();
-        $pilons = Pilon::all();
-        return view('vein_destemmings.create', compact('vein_destemming', 'pilons'));
+        $pilons = Pilon::orderByDesc('assembly_date')->get();
+
+        return view('vein_destemmings.create', compact('pilons'));
     }
 
-    /**
-     * Store a newly created resource in storage.
-     */
     public function store(VeinDestemmingRequest $request)
     {
-        VeinDestemming::create($request->validated());
-        return redirect()->route('vein_destemmings.index')->with('success', 'Despalillo de venas creado correctamente.');
+        $vein = VeinDestemming::create($request->validated());
+        $vein->load('pilon');
+
+        $pilonNum = $vein->pilon?->number ?? "#{$vein->pilon_id}";
+
+        Actividad::registrar(
+            '3. Despalillo',
+            "Registró pesaje de vena #{$vein->id} del pilón {$pilonNum} ({$vein->amount_bags} sacos, {$vein->total_pounds} lbs)."
+        );
+
+        return redirect()
+            ->route('vein_destemmings.index')
+            ->with('success', 'Registro de vena guardado correctamente.');
     }
 
-    /**
-     * Display the specified resource.
-     */
-    public function show(VeinDestemming $vein_destemming)
+    public function show(int|string $id)
     {
-        $vein_destemming = VeinDestemming::with('pilon')->findOrFail($vein_destemming->id);
-        return view('vein_destemmings.show', compact('vein_destemming'));
-    }
-    
-    /**
-     * Show the form for editing the specified resource.
-     */
-    public function edit(string $id)
-    {
-        $vein_destemming = VeinDestemming::with('pilon')->findOrFail($id);
-        $pilons = Pilon::all();
-        return view('vein_destemmings.edit', compact('vein_destemming', 'pilons'));
+        $vein = VeinDestemming::with('pilon')->findOrFail($id);
+
+        return view('vein_destemmings.show', [
+            'vein_destemming' => $vein,
+            'veinDestemming'  => $vein,
+        ]);
     }
 
-    /**
-     * Update the specified resource in storage.
-     */
-    public function update(VeinDestemmingRequest $request, string $id): RedirectResponse
+    public function edit(int|string $id)
     {
-        $vein_destemming = VeinDestemming::with('pilon')->findOrFail($id);
-        $vein_destemming->update($request->validated());
-        return redirect()->route('vein_destemmings.index')->with('success', 'Despalillo de venas actualizado correctamente.');
+        $vein   = VeinDestemming::findOrFail($id);
+        $pilons = Pilon::orderByDesc('assembly_date')->get();
+
+        return view('vein_destemmings.edit', [
+            'vein_destemming' => $vein,
+            'veinDestemming'  => $vein,
+            'pilons'          => $pilons,
+        ]);
     }
-    
-    /**
-     * Remove the specified resource from storage.
-     */
-    public function destroy(string $id)
+
+    public function update(VeinDestemmingRequest $request, int|string $id)
     {
-        $vein_destemming = VeinDestemming::with('pilon')->findOrFail($id);
-        $vein_destemming->delete();
-        return redirect()->route('vein_destemmings.index')->with('success', 'Despalillo de venas eliminado correctamente.');
+        $vein = VeinDestemming::findOrFail($id);
+        $vein->update($request->validated());
+
+        Actividad::registrar(
+            '3. Despalillo',
+            "Actualizó registro de vena #{$vein->id} ({$vein->amount_bags} sacos, {$vein->total_pounds} lbs)."
+        );
+
+        return redirect()
+            ->route('vein_destemmings.index')
+            ->with('success', 'Registro de vena actualizado correctamente.');
+    }
+
+    public function destroy(int|string $id)
+    {
+        $vein = VeinDestemming::findOrFail($id);
+        $info = "#{$vein->id} ({$vein->total_pounds} lbs)";
+
+        return $this->safeDelete(function () use ($vein, $info) {
+            $vein->delete();
+            Actividad::registrar('3. Despalillo', "Eliminó el registro de vena {$info}.");
+        }, 'vein_destemmings.index', 'Registro de vena eliminado correctamente.');
     }
 }

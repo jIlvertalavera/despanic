@@ -2,20 +2,35 @@
 
 namespace App\Models;
 
+use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class VeinDestemming extends Model
 {
-    protected $fillable=[
-        "amount_bags",
-        "total_pounds",
-        "date_weighing",
-        "vein_destemming",
-        "pilon_id"
+    use HasFactory;
+
+    protected $table = 'vein_destemmings';
+
+    protected $fillable = [
+        'amount_bags',
+        'total_pounds',
+        'date_weighing',
+        'vein_destemming',
+        'pilon_id',
     ];
 
-    public function pilon()
+    protected function casts(): array
     {
-        return $this->belongsTo(Pilon::class, "pilon_id");
+        return [
+            'amount_bags'   => 'integer',
+            'total_pounds'  => 'decimal:2',
+            'date_weighing' => 'date',
+        ];
+    }
+
+    public function pilon(): BelongsTo
+    {
+        return $this->belongsTo(Pilon::class, 'pilon_id');
     }
 }

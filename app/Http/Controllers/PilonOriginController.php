@@ -3,79 +3,103 @@
 namespace App\Http\Controllers;
 
 use App\Http\Requests\PilonOriginRequest;
+use App\Models\Actividad;
 use App\Models\LotsReception;
 use App\Models\Pilon;
 use App\Models\PilonOrigin;
-use Illuminate\Http\RedirectResponse;
+use App\Traits\ProtectsTraceabilityIntegrity;
 
 class PilonOriginController extends Controller
 {
-    /**
-     * Display a listing of the resource.
-     */
+    use ProtectsTraceabilityIntegrity;
+
     public function index()
     {
-        $pilon_origins = PilonOrigin::with(['lots_reception', 'pilon'])->paginate(10);
-        return view('pilon_origins.index', compact('pilon_origins'));
+        $pilonOrigins = PilonOrigin::with(['lotsReception', 'pilon'])
+            ->orderByDesc('id')
+            ->paginate(15);
+
+        return view('pilon_origins.index', [
+            'pilon_origins' => $pilonOrigins,
+            'pilonOrigins'  => $pilonOrigins,
+        ]);
     }
 
-    /**
-     * Show the form for creating a new resource.
-     */
     public function create()
     {
-        $pilon_origin = new PilonOrigin();
-        $lots_receptions = LotsReception::all();
-        $pilons = Pilon::all();
-        return view('pilon_origins.create', compact('pilon_origin', 'lots_receptions', 'pilons'));
+        $lotsReceptions = LotsReception::orderByDesc('date')->get();
+        $pilons         = Pilon::orderByDesc('assembly_date')->get();
+
+        return view('pilon_origins.create', [
+            'lots_receptions' => $lotsReceptions,
+            'lotsReceptions'  => $lotsReceptions,
+            'pilons'          => $pilons,
+        ]);
     }
 
-    /**
-     * Store a newly created resource in storage.
-     */
     public function store(PilonOriginRequest $request)
     {
-        PilonOrigin::create($request->validated());
-        return redirect()->route('pilon_origins.index')->with('success', 'Origen de pilón creado correctamente.');
+        $origin = PilonOrigin::create($request->validated());
+        $origin->load(['pilon', 'lotsReception']);
+
+        Actividad::registrar(
+            '2. Pilones',
+            "Asignó {$origin->pounds_contributed} lbs del lote #{$origin->lots_reception_id} al pilón {$origin->pilon?->number}."
+        );
+
+        return redirect()
+            ->route('pilon_origins.index')
+            ->with('success', 'Origen de pilón registrado correctamente.');
     }
 
-    /**
-     * Display the specified resource.
-     */
-    public function show(PilonOrigin $pilon_origin)
+    public function show(int|string $id)
     {
-        $pilon_origin = PilonOrigin::with(['lots_reception', 'pilon'])->findOrFail($pilon_origin->id);
-        return view('pilon_origins.show', compact('pilon_origin'));
+        $origin = PilonOrigin::with(['lotsReception', 'pilon'])->findOrFail($id);
+
+        return view('pilon_origins.show', [
+            'pilon_origin' => $origin,
+            'pilonOrigin'  => $origin,
+        ]);
     }
 
-    /**
-     * Show the form for editing the specified resource.
-     */
-    public function edit(string $id)
+    public function edit(int|string $id)
     {
-        $pilon_origin = PilonOrigin::with(['lots_reception', 'pilon'])->findOrFail($id);
-        $lots_receptions = LotsReception::all();
-        $pilons = Pilon::all();
-        return view('pilon_origins.edit', compact('pilon_origin', 'lots_receptions', 'pilons'));
+        $origin         = PilonOrigin::findOrFail($id);
+        $lotsReceptions = LotsReception::orderByDesc('date')->get();
+        $pilons         = Pilon::orderByDesc('assembly_date')->get();
+
+        return view('pilon_origins.edit', [
+            'pilon_origin'    => $origin,
+            'pilonOrigin'     => $origin,
+            'lots_receptions' => $lotsReceptions,
+            'lotsReceptions'  => $lotsReceptions,
+            'pilons'          => $pilons,
+        ]);
     }
 
-    /**
-     * Update the specified resource in storage.
-     */
-    public function update(PilonOriginRequest $request, string $id): RedirectResponse
+    public function update(PilonOriginRequest $request, int|string $id)
     {
-        $pilon_origin = PilonOrigin::with(['lots_reception', 'pilon'])->findOrFail($id);
-        $pilon_origin->update($request->validated());
-        return redirect()->route('pilon_origins.index')->with('success', 'Origen de pilón actualizado correctamente.');
+        $origin = PilonOrigin::findOrFail($id);
+        $origin->update($request->validated());
+
+        Actividad::registrar(
+            '2. Pilones',
+            "Actualizó origen de pilón #{$origin->id} ({$origin->pounds_contributed} lbs)."
+        );
+
+        return redirect()
+            ->route('pilon_origins.index')
+            ->with('success', 'Origen de pilón actualizado correctamente.');
     }
 
-    /**
-     * Remove the specified resource from storage.
-     */
-    public function destroy(string $id)
+    public function destroy(int|string $id)
     {
-        $pilon_origin = PilonOrigin::with(['lots_reception', 'pilon'])->findOrFail($id);
-        $pilon_origin->delete();
-        return redirect()->route('pilon_origins.index')->with('success', 'Origen de pilón eliminado correctamente.');
+        $origin = PilonOrigin::findOrFail($id);
+        $info   = "#{$origin->id}";
+
+        return $this->safeDelete(function () use ($origin, $info) {
+            $origin->delete();
+            Actividad::registrar('2. Pilones', "Eliminó el origen de pilón {$info}.");
+        }, 'pilon_origins.index', 'Origen de pilón eliminado correctamente.');
     }
 }

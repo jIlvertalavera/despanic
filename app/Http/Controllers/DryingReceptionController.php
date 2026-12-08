@@ -2,80 +2,129 @@
 
 namespace App\Http\Controllers;
 
-use Illuminate\Http\Request;
-
 use App\Http\Requests\DryingReceptionRequest;
-use App\Models\DryingReception;
+use App\Models\Actividad;
 use App\Models\DestemmingClousure;
-use Illuminate\Http\RedirectResponse;
-use Illuminate\View\View;   
+use App\Models\DryingReception;
+use App\Traits\ProtectsTraceabilityIntegrity;
 
 class DryingReceptionController extends Controller
 {
-    /**
-     * Display a listing of the resource.
-     */
+    use ProtectsTraceabilityIntegrity;
+
     public function index()
     {
-        $drying_receptions = DryingReception::with(['destemming_clousure'])->get();
-        return view("drying_receptions.index", compact("drying_receptions"));
+        $dryingReceptions = DryingReception::with('destemmingClousure.pilon')
+            ->withCount(['drawersEntries', 'ovenHornos', 'exitDryings', 'dryingClosures'])
+            ->orderByDesc('date_income')
+            ->orderByDesc('id')
+            ->paginate(15);
+
+        return view('drying_receptions.index', [
+            'drying_receptions' => $dryingReceptions,
+            'dryingReceptions'  => $dryingReceptions,
+        ]);
     }
 
-    /**
-     * Show the form for creating a new resource.
-     */
     public function create()
     {
-        $drying_reception = new DryingReception();
-        $destemming_clousures = DestemmingClousure::all();
-        return view('drying_receptions.create', compact('drying_reception', 'destemming_clousures'));
+        $closures = DestemmingClousure::with('pilon')
+            ->orderByDesc('date_clousure')
+            ->orderByDesc('id')
+            ->get();
+
+        return view('drying_receptions.create', [
+            'destemming_clousures' => $closures,
+            'destemming_closures'  => $closures,
+            'destemmingClousures'  => $closures,
+            'destemmingClosures'   => $closures,
+        ]);
     }
 
-    /**
-     * Store a newly created resource in storage.
-     */
     public function store(DryingReceptionRequest $request)
     {
-        DryingReception::create($request->validated());
-        return redirect()->route('drying_receptions.index')->with('success', 'Recepción de secado creada correctamente.');
+        $reception = DryingReception::create($request->validated());
+
+        Actividad::registrar(
+            '4. Secadero',
+            "Registró recepción de secado #{$reception->id} (Gold: {$reception->weigth_gold} lbs, Húmedo: {$reception->weight_damp} lbs, Estado: {$reception->status})."
+        );
+
+        return redirect()
+            ->route('drying_receptions.index')
+            ->with('success', 'Recepción de secado registrada correctamente.');
     }
 
-    /**
-     * Display the specified resource.
-     */
-    public function show(DryingReception $drying_reception)
+    public function show(int|string $id)
     {
-        $drying_reception = DryingReception::with(['destemming_clousure'])->findOrFail($drying_reception->id);
-        return view('drying_receptions.show', compact('drying_reception'));
-    }
-    
-    /**
-     * Show the form for editing the specified resource.
-     */
-    public function edit(string $id)
-    {
-        $drying_reception = DryingReception::with(['destemming_clousure'])->findOrFail($id);
-        $destemming_clousures = DestemmingClousure::all();
-        return view('drying_receptions.edit', compact('drying_reception', 'destemming_clousures'));
+        $reception = DryingReception::with([
+            'destemmingClousure.pilon',
+            'drawersEntries.tobaccoClass',
+            'ovenHornos',
+            'exitDryings.tobaccoClass',
+            'dryingClosures',
+        ])->findOrFail($id);
+
+        return view('drying_receptions.show', [
+            'drying_reception' => $reception,
+            'dryingReception'  => $reception,
+        ]);
     }
 
-    /**
-     * Update the specified resource in storage.
-     */
-    public function update(DryingReceptionRequest $request, string $id): RedirectResponse
+    public function edit(int|string $id)
     {
-        $drying_reception = DryingReception::with(['destemming_clousure'])->findOrFail($id);
-        $drying_reception->update($request->validated());
-        return redirect()->route('drying_receptions.index')->with('success', 'Recepción de secado actualizada correctamente.');
+        $reception = DryingReception::findOrFail($id);
+        $closures  = DestemmingClousure::with('pilon')
+            ->orderByDesc('date_clousure')
+            ->orderByDesc('id')
+            ->get();
+
+        return view('drying_receptions.edit', [
+            'drying_reception'     => $reception,
+            'dryingReception'      => $reception,
+            'destemming_clousures' => $closures,
+            'destemming_closures'  => $closures,
+            'destemmingClousures'  => $closures,
+            'destemmingClosures'   => $closures,
+        ]);
     }
-    
-    /**
-     * Remove the specified resource from storage.
-     */
-    public function destroy(string $id)
+
+    public function update(DryingReceptionRequest $request, int|string $id)
     {
-        $drying_reception = DryingReception::with(['destemming_clousure'])->findOrFail($id);
-        $drying_reception->delete();
-        return redirect()->route('drying_receptions.index')->with('success', 'Recepción de secado eliminada correctamente.');
+        $reception = DryingReception::findOrFail($id);
+        $reception->update($request->validated());
+
+        Actividad::registrar(
+            '4. Secadero',
+            "Actualizó recepción de secado #{$reception->id} (Estado: {$reception->status})."
+        );
+
+        return redirect()
+            ->route('drying_receptions.index')
+            ->with('success', 'Recepción de secado actualizada correctamente.');
+    }
+
+    public function destroy(int|string $id)
+    {
+        $reception = DryingReception::findOrFail($id);
+
+        $bloqueo = $this->blockIfHasDependencies($reception->id, [
+            'drawers_entries'   => ['column' => 'drying_reception_id', 'label' => 'entradas de cajones'],
+            'oven_hornos'       => ['column' => 'drying_reception_id', 'label' => 'ciclos de horno'],
+            'exit_dryings'      => ['column' => 'drying_reception_id', 'label' => 'salidas de secado'],
+            'drying_closures'   => ['column' => 'drying_reception_id', 'label' => 'cierres de secadero'],
+            'bale_compositions' => ['column' => 'drying_reception_id', 'label' => 'composiciones de pacas'],
+        ]);
+
+        if ($bloqueo) {
+            return back()->with('error', $bloqueo);
+        }
+
+        $info = "#{$reception->id}";
+
+        return $this->safeDelete(function () use ($reception, $info) {
+            $reception->delete();
+            Actividad::registrar('4. Secadero', "Eliminó la recepción de secado {$info}.");
+        }, 'drying_receptions.index', 'Recepción de secado eliminada correctamente.');
     }
 }

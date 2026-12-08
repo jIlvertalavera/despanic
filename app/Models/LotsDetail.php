@@ -2,19 +2,32 @@
 
 namespace App\Models;
 
+use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class LotsDetail extends Model
 {
-    protected $fillable=[
-        "cut_number",
-        "pounds",
-        "quality",
-        "lots_reception_id"
+    use HasFactory;
+
+    protected $table = 'lots_details';
+
+    protected $fillable = [
+        'cut_number',
+        'pounds',
+        'quality',
+        'lots_reception_id',
     ];
 
-    public function lots_reception()
+    protected function casts(): array
     {
-        return $this->belongsTo(LotsReception::class, "lots_reception_id");
+        return [
+            'pounds' => 'decimal:2',
+        ];
+    }
+
+    public function lotsReception(): BelongsTo
+    {
+        return $this->belongsTo(LotsReception::class, 'lots_reception_id');
     }
 }

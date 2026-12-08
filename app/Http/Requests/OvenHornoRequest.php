@@ -2,58 +2,34 @@
 
 namespace App\Http\Requests;
 
-use Illuminate\Contracts\Validation\ValidationRule;
-use Illuminate\Foundation\Http\FormRequest;
-
-class OvenHornoRequest extends FormRequest
+class OvenHornoRequest extends BaseDespanicRequest
 {
-    /**
-     * Determine if the user is authorized to make this request.
-     */
-    public function authorize(): bool
-    {
-        return true;
-    }
-
-    /**
-     * Get the validation rules that apply to the request.
-     *
-     * @return array<string, ValidationRule|array<mixed>|string>
-     */
     public function rules(): array
     {
         return [
-            'drying_reception_id' => "required",
-            'start_time' => "date_format:H:i|nullable",
-            'end_time' => "date_format:H:i|nullable",
-            'scheduled_hours' => "decimal:0,2|nullable",
-            'average_temperature' => "decimal:0,2|nullable",
-            'observations' => "string|nullable|max:1000",
+            'start_time'          => ['nullable', 'regex:/^\d{2}:\d{2}(:\d{2})?$/'],
+            'end_time'            => ['nullable', 'regex:/^\d{2}:\d{2}(:\d{2})?$/'],
+            'scheduled_hours'     => ['nullable', 'numeric', 'min:0.5', 'max:240'],
+            'average_temperature' => ['nullable', 'numeric', 'between:60,190'],
+            'observations'        => ['nullable', 'string', 'max:1000'],
+            'drying_reception_id' => ['required', 'integer', 'exists:drying_receptions,id'],
         ];
     }
 
     public function messages(): array
     {
         return [
-            'drying_reception_id' => 'required|exists:drying_receptions,id',
-            'start_time' => 'nullable|date_format:H:i',
-            'end_time' => 'nullable|date_format:H:i',
-            'scheduled_hours' => 'nullable|decimal:0,2',
-            'average_temperature' => 'nullable|decimal:0,2',
-            'observations' => 'nullable|string|max:1000',
-
-            'drying_reception_id.required' => 'El campo es requerido',
-            'drying_reception_id.exists' => 'La recepción de secado seleccionada no existe',
-
-            'start_time.date_format' => 'El campo hora de inicio debe tener un formato válido (HH:MM)',
-            'end_time.date_format' => 'El campo hora de fin debe tener un formato válido (HH:MM)',
-
-            'scheduled_hours.decimal' => 'El campo horas programadas solo permite un máximo de 2 decimales',
-
-            'average_temperature.decimal' => 'El campo temperatura promedio solo permite un máximo de 2 decimales',
-
-            'observations.string' => 'El campo observaciones solo permite texto',
-            'observations.max' => 'El máximo de caracteres permitidos es 1000',
+            'start_time.regex'             => 'La hora de inicio debe tener formato válido (HH:MM).',
+            'end_time.regex'               => 'La hora de finalización debe tener formato válido (HH:MM).',
+            'scheduled_hours.numeric'      => 'Las horas programadas deben ser un número válido.',
+            'scheduled_hours.min'          => 'Las horas programadas deben ser al menos 0.5 horas.',
+            'scheduled_hours.max'          => 'Las horas programadas no pueden superar 240 horas.',
+            'average_temperature.numeric'  => 'La temperatura promedio debe ser un número válido.',
+            'average_temperature.between'  => 'La temperatura promedio del horno debe estar entre 60 °F y 190 °F.',
+            'observations.max'             => 'Las observaciones no pueden superar los 1,000 caracteres.',
+            'drying_reception_id.required' => 'Debes seleccionar la recepción de secado asociada al horno.',
+            'drying_reception_id.integer'  => 'La recepción de secado seleccionada no es válida.',
+            'drying_reception_id.exists'   => 'La recepción de secado seleccionada no existe.',
         ];
     }
 }

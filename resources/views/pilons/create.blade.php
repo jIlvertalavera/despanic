@@ -1,141 +1,114 @@
 <x-app-layout>
     <div class="py-8 px-6 sm:px-8 min-h-screen" style="background-color: #EDE0B8;">
-        <div class="max-w-6xl mx-auto space-y-6">
+        <div class="max-w-4xl mx-auto">
 
-            <div class="flex items-start justify-between gap-4">
+            <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-6">
                 <div>
-                    <p class="text-xs font-bold uppercase tracking-widest" style="color: #C59B27;">
-                        ÁREA 02 · FERMENTACIÓN EN PILONES
+                    <p class="text-xs font-bold uppercase tracking-widest" style="color: #8A7430;">
+                        ÁREA 02 · PILONES Y FERMENTACIÓN
                     </p>
-                    <h2 class="font-bold text-3xl tracking-tight mt-0.5" style="color: #2d5743;">
-                        {{ __('Nuevo Pilón') }}
+                    <h2 class="font-bold text-3xl tracking-tight mt-0.5" style="color: #284B39;">
+                        Nuevo Pilón
                     </h2>
                 </div>
                 <a href="{{ route('pilons.index') }}"
-                   class="inline-flex items-center px-4 py-2 rounded-xl text-sm font-semibold border transition hover:opacity-90 shadow-sm"
-                   style="background-color: #F6EBCB; border-color: #C59B27; color: #2d5743;">
-                    ← Volver al inicio de la tabla
+                   class="text-sm font-semibold hover:underline"
+                   style="color: #284B39;">
+                    ← Volver al listado
                 </a>
             </div>
 
-            <div class="overflow-hidden rounded-3xl shadow-md" style="background-color: #F6EBCB;">
+            <div class="rounded-3xl border p-6 sm:p-8 shadow-sm" style="background-color: #FCF8EC; border-color: #DEC994;">
+                <x-form-errors />
 
-                <div class="px-7 py-4 flex items-center justify-between" style="background-color: #2d5743;">
-                    <span class="text-xs font-bold uppercase tracking-widest" style="color: #EEDCA6;">
-                        REGISTRO DE NUEVO PILÓN
-                    </span>
-                    <span class="text-xs font-bold uppercase tracking-widest text-white/90">
-                        DESPANIC S.A.
-                    </span>
-                </div>
-
-                @if ($errors->any())
-                    <div class="mx-7 mt-6 rounded-xl border p-4 text-sm"
-                         style="background-color: #FEE2E2; border-color: #DC2626; color: #991B1B;">
-                        <ul class="list-disc list-inside space-y-0.5">
-                            @foreach ($errors->all() as $error)
-                                <li>{{ $error }}</li>
-                            @endforeach
-                        </ul>
-                    </div>
-                @endif
-
-                <form action="{{ route('pilons.store') }}" method="POST" class="p-7 sm:p-8 space-y-6">
+                <form action="{{ route('pilons.store') }}" method="POST" class="space-y-6">
                     @csrf
 
-                    <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
                         <div>
-                            <label for="number" class="block text-xs font-bold uppercase tracking-wider mb-2" style="color: #2d5743;">
-                                NÚMERO DEL PILÓN
+                            <label for="number" class="block text-xs font-bold uppercase tracking-wider mb-2" style="color: #284B39;">
+                                Número / Código de Pilón <span class="text-red-600">*</span>
                             </label>
                             <input type="text"
-                                   name="number"
                                    id="number"
-                                   value="{{ old('number', $pilon->number ?? '') }}"
-                                   readonly
-                                   class="w-full px-4 py-3 text-sm font-bold rounded-xl border focus:outline-none cursor-not-allowed"
-                                   style="background-color: #EDE0B8; border-color: #D4C392; color: #2d5743;">
-                            @error('number')
-                                <p class="mt-1 text-xs font-semibold" style="color: #B91C1C;">{{ $message }}</p>
-                            @enderror
+                                   name="number"
+                                   value="{{ old('number') }}"
+                                   maxlength="50"
+                                   required
+                                   placeholder="Ej. PIL-2026-06"
+                                   class="w-full px-4 py-3 text-sm uppercase rounded-xl border focus:outline-none transition"
+                                   style="background-color: #FFFFFF; border-color: #DEC994; color: #181A18;">
+                            <x-field-error name="number" />
                         </div>
 
                         <div>
-                            <label for="weight" class="block text-xs font-bold uppercase tracking-wider mb-2" style="color: #2d5743;">
-                                PESO (LBS)
+                            <label for="weight" class="block text-xs font-bold uppercase tracking-wider mb-2" style="color: #284B39;">
+                                Peso Total Armado (Lbs) <span class="text-red-600">*</span>
                             </label>
-                            <div class="relative">
-                                <input type="number"
-                                       step="0.01"
-                                       min="0"
-                                       name="weight"
-                                       id="weight"
-                                       value="{{ old('weight', $pilon->weight ?? '') }}"
-                                       required
-                                       placeholder="Ej. 4500.00"
-                                       class="w-full pl-4 pr-10 py-3 text-sm rounded-xl border focus:outline-none transition"
-                                       style="background-color: #FFFFFF; border-color: #D4C392; color: #2d5743;">
-                                <span class="absolute right-4 top-1/2 -translate-y-1/2 text-xs font-bold" style="color: #8A7430;">
-                                    lb
-                                </span>
-                            </div>
-                            @error('weight')
-                                <p class="mt-1 text-xs font-semibold" style="color: #B91C1C;">{{ $message }}</p>
-                            @enderror
+                            <input type="number"
+                                   id="weight"
+                                   name="weight"
+                                   value="{{ old('weight') }}"
+                                   min="10"
+                                   max="99999999.99"
+                                   step="0.01"
+                                   required
+                                   placeholder="Ej. 2450.50"
+                                   class="w-full px-4 py-3 text-sm rounded-xl border focus:outline-none transition"
+                                   style="background-color: #FFFFFF; border-color: #DEC994; color: #181A18;">
+                            <x-field-error name="weight" />
                         </div>
-                    </div>
 
-                    <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
                         <div>
-                            <label for="assembly_date" class="block text-xs font-bold uppercase tracking-wider mb-2" style="color: #2d5743;">
-                                FECHA DE ARMADO
+                            <label for="assembly_date" class="block text-xs font-bold uppercase tracking-wider mb-2" style="color: #284B39;">
+                                Fecha de Armado <span class="text-red-600">*</span>
                             </label>
                             <input type="date"
-                                   name="assembly_date"
                                    id="assembly_date"
-                                   value="{{ old('assembly_date', $pilon->assembly_date ?? date('Y-m-d')) }}"
+                                   name="assembly_date"
+                                   value="{{ old('assembly_date', date('Y-m-d')) }}"
                                    required
+                                   data-max-today
                                    class="w-full px-4 py-3 text-sm rounded-xl border focus:outline-none transition"
-                                   style="background-color: #FFFFFF; border-color: #D4C392; color: #2d5743;">
-                            @error('assembly_date')
-                                <p class="mt-1 text-xs font-semibold" style="color: #B91C1C;">{{ $message }}</p>
-                            @enderror
+                                   style="background-color: #FFFFFF; border-color: #DEC994; color: #181A18;">
+                            <x-field-error name="assembly_date" />
                         </div>
 
                         <div>
-                            <label for="status" class="block text-xs font-bold uppercase tracking-wider mb-2" style="color: #2d5743;">
-                                ESTADO DEL PILÓN
+                            <label for="status" class="block text-xs font-bold uppercase tracking-wider mb-2" style="color: #284B39;">
+                                Estado <span class="text-red-600">*</span>
                             </label>
-                            <select name="status"
-                                    id="status"
+                            <select id="status"
+                                    name="status"
                                     required
                                     class="w-full px-4 py-3 text-sm rounded-xl border focus:outline-none transition"
-                                    style="background-color: #FFFFFF; border-color: #D4C392; color: #2d5743;">
-                                <option value="En Proceso" {{ old('status', $pilon->status ?? 'En Proceso') == 'En Proceso' ? 'selected' : '' }}>En Proceso</option>
-                                <option value="Activo" {{ old('status', $pilon->status ?? '') == 'Activo' ? 'selected' : '' }}>Activo</option>
-                                <option value="Cerrado" {{ old('status', $pilon->status ?? '') == 'Cerrado' ? 'selected' : '' }}>Cerrado</option>
+                                    style="background-color: #FFFFFF; border-color: #DEC994; color: #181A18;">
+                                @foreach (['En Proceso', 'En Fermentación', 'Finalizado', 'Cerrado'] as $estado)
+                                    <option value="{{ $estado }}" @selected(old('status', 'En Proceso') === $estado)>
+                                        {{ $estado }}
+                                    </option>
+                                @endforeach
                             </select>
-                            @error('status')
-                                <p class="mt-1 text-xs font-semibold" style="color: #B91C1C;">{{ $message }}</p>
-                            @enderror
+                            <x-field-error name="status" />
                         </div>
                     </div>
 
-                    <div class="pt-5 mt-2 border-t flex items-center justify-end gap-3" style="border-color: #DFCFA3;">
+                    <div class="pt-5 border-t flex items-center justify-end gap-3" style="border-color: #DEC994;">
                         <a href="{{ route('pilons.index') }}"
-                           class="px-5 py-2.5 rounded-xl text-sm font-semibold border transition hover:opacity-90"
-                           style="background-color: #EEDCA6; border-color: #C59B27; color: #2d5743;">
+                           class="px-5 py-2.5 rounded-xl border text-sm font-bold transition hover:bg-[#EEDCA6]"
+                           style="background-color: #FFFFFF; border-color: #C59B27; color: #284B39;">
                             Cancelar
                         </a>
                         <button type="submit"
+                                data-loading-text="Guardando pilón..."
                                 class="px-6 py-2.5 rounded-xl text-sm font-bold transition hover:opacity-95 shadow-sm"
-                                style="background-color: #2d5743; color: #F6EBCB;">
+                                style="background-color: #284B39; color: #FCF8EC;">
                             Guardar Pilón
                         </button>
                     </div>
                 </form>
-
             </div>
+
         </div>
     </div>
 </x-app-layout>

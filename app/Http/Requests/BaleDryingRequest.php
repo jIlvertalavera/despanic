@@ -2,55 +2,40 @@
 
 namespace App\Http\Requests;
 
-use Illuminate\Contracts\Validation\ValidationRule;
-use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Validation\Rule;
 
-class BaleDryingRequest extends FormRequest
+class BaleDryingRequest extends BaseDespanicRequest
 {
-    /**
-     * Determine if the user is authorized to make this request.
-     */
-    public function authorize(): bool
-    {
-        return true;
-    }
-
-    /**
-     * Get the validation rules that apply to the request.
-     *
-     * @return array<string, ValidationRule|array<mixed>|string>
-     */
     public function rules(): array
     {
+        $id = $this->currentRecordId();
+
         return [
-            'tobacco_classes_id' => "required",
-            'bale_code' => "string|required|min:1|max:50",
-            'net_weight' => "decimal:0,2|required",
-            'packaging_date' => "date|required",
+            'bale_code'          => ['required', 'string', 'min:3', 'max:50', 'regex:/^[A-Z0-9\-]+$/', Rule::unique('bale_dryings', 'bale_code')->ignore($id)],
+            'net_weight'         => ['required', 'numeric', 'min:10', 'max:500'],
+            'packaging_date'     => ['required', 'date', 'after_or_equal:2020-01-01', 'before_or_equal:today'],
+            'tobacco_classes_id' => ['required', 'integer', 'exists:tobacco_classes,id'],
         ];
     }
 
     public function messages(): array
     {
         return [
-            'tobacco_classes_id' => 'required|exists:tobacco_classes,id',
-            'bale_code' => 'required|string|min:1|max:50',
-            'net_weight' => 'required|decimal:0,2',
-            'packaging_date' => 'required|date',
-
-            'tobacco_classes_id.required' => 'El campo es requerido',
-            'tobacco_classes_id.exists' => 'La clase de tabaco seleccionada no existe',
-
-            'bale_code.required' => 'El campo es requerido',
-            'bale_code.string' => 'El campo código de fardo solo permite caracteres',
-            'bale_code.min' => 'El mínimo de caracteres es 1',
-            'bale_code.max' => 'El máximo de caracteres es 50',
-
-            'net_weight.required' => 'El campo es requerido',
-            'net_weight.decimal' => 'El campo peso neto solo permite un máximo de 2 decimales',
-
-            'packaging_date.required' => 'El campo es requerido',
-            'packaging_date.date' => 'El campo solo permite fecha',
+            'bale_code.required'             => 'El código de paca de secado es obligatorio.',
+            'bale_code.min'                  => 'El código debe tener al menos 3 caracteres.',
+            'bale_code.max'                  => 'El código no puede superar los 50 caracteres.',
+            'bale_code.regex'                => 'El código solo acepta letras mayúsculas, números y guiones (ej. BD-2026-001).',
+            'bale_code.unique'               => 'Ya existe una paca registrada con este código.',
+            'net_weight.required'            => 'Debes ingresar el peso neto de la paca.',
+            'net_weight.numeric'             => 'El peso neto debe ser un número válido.',
+            'net_weight.min'                 => 'El peso neto mínimo por paca es de 10 libras.',
+            'net_weight.max'                 => 'El peso neto de una paca no puede superar las 500 libras.',
+            'packaging_date.required'        => 'La fecha de empaque es obligatoria.',
+            'packaging_date.date'            => 'La fecha de empaque no es válida.',
+            'packaging_date.after_or_equal'  => 'La fecha de empaque no puede ser anterior al año 2020.',
+            'packaging_date.before_or_equal' => 'La fecha de empaque no puede ser futura.',
+            'tobacco_classes_id.required'    => 'Debes seleccionar la clase de tabaco.',
+            'tobacco_classes_id.exists'      => 'La clase de tabaco seleccionada no existe.',
         ];
     }
 }
