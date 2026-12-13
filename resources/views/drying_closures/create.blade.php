@@ -1,121 +1,327 @@
 <x-app-layout>
-    <x-slot name="header">
-        <div class="flex items-center justify-between">
-            <h2 class="font-semibold text-2xl text-gray-800 leading-tight tracking-tight">
-                {{ __('Registrar Cierre de Secado') }}
-            </h2>
-            <a href="{{ route('drying_closures.index') }}" class="text-sm text-gray-500 hover:text-indigo-600 transition-colors font-medium">
-                &larr; Volver a la lista
-            </a>
-        </div>
-    </x-slot>
+    @php
+        $recepcionesList = $drying_receptions ?? $dryingReceptions ?? $receptions ?? collect();
+        $routePrefix     = Route::has('drying_closures.store') ? 'drying_closures' : 'drying_clousures';
+    @endphp
 
-    <div class="py-12">
-        <div class="max-w-4xl mx-auto sm:px-6 lg:px-8">
-            <div class="bg-white overflow-hidden shadow-xl sm:rounded-2xl border border-gray-100 p-8">
-                
-                <form action="{{ route('drying_closures.store') }}" method="POST" novalidate>
-                    @csrf
-                    
-                    <h3 class="text-lg font-bold text-gray-900 border-b border-gray-200 pb-2 mb-6">Información General</h3>
-                    <div class="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">
-                        <div class="md:col-span-3">
-                            <label for="drying_reception_id" class="block text-sm font-medium text-gray-700 mb-2">Recepción de Secado</label>
-                            <select id="drying_reception_id" name="drying_reception_id" class="w-full rounded-xl border-gray-300 focus:border-indigo-500 focus:ring focus:ring-indigo-500 focus:ring-opacity-20 shadow-sm transition-colors">
-                                <option value="">-- Seleccione Recepción --</option>
-                                @foreach($drying_receptions as $reception)
-                                    <option value="{{ $reception->id }}" {{ old('drying_reception_id') == $reception->id ? 'selected' : '' }}>
-                                        Rec #{{ $reception->id }} - Ingreso: {{ \Carbon\Carbon::parse($reception->date_income)->format('d/m/Y') }}
+    <div class="py-8 px-6 sm:px-8 min-h-screen" style="background-color: #EDE0B8;">
+        <div class="max-w-4xl mx-auto space-y-6">
+
+            <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+                <div>
+                    <p class="text-xs font-bold uppercase tracking-widest" style="color: #C59B27;">
+                        Área 04 · Proceso de Secadero
+                    </p>
+                    <h1 class="text-2xl sm:text-3xl font-bold tracking-tight mt-0.5" style="color: #2d5743;">
+                        Nuevo Cierre de Secadero
+                    </h1>
+                </div>
+
+                <a href="{{ route($routePrefix . '.index') }}"
+                   class="text-sm font-semibold inline-flex items-center gap-1.5 hover:underline self-start sm:self-auto"
+                   style="color: #2d5743;">
+                    <span>←</span>
+                    <span>Volver</span>
+                </a>
+            </div>
+
+            <form action="{{ route($routePrefix . '.store') }}" method="POST"
+                  class="rounded-3xl border shadow-sm overflow-hidden"
+                  style="background-color: #F6EBCB; border-color: #D4C392;">
+                @csrf
+
+                <div class="px-6 sm:px-8 py-4 border-b flex items-center justify-between"
+                     style="background-color: #2d5743; border-color: #234434;">
+                    <span class="text-xs font-bold uppercase tracking-wider" style="color: #EEDCA6;">
+                        Registro de cierre consolidado de secadero
+                    </span>
+                    <span class="text-xs font-medium text-white">
+                        DESPANIC S.A.
+                    </span>
+                </div>
+
+                <div class="p-6 sm:p-8 space-y-6">
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                        <div>
+                            <label for="drying_reception_id" class="block text-xs font-bold uppercase tracking-wider mb-2" style="color: #2d5743;">
+                                Recepción de secadero
+                            </label>
+                            <select id="drying_reception_id"
+                                    name="drying_reception_id"
+                                    required
+                                    class="w-full px-4 py-2.5 rounded-xl border text-sm focus:outline-none transition"
+                                    style="background-color: #FFFDF7; border-color: #D4C392; color: #2d5743;">
+                                <option value="">Selecciona una recepción...</option>
+                                @foreach ($recepcionesList as $rec)
+                                    <option value="{{ $rec->id }}" @selected(old('drying_reception_id') == $rec->id)>
+                                        Recepción #{{ str_pad((string) $rec->id, 3, '0', STR_PAD_LEFT) }}
+                                        · Húmedo {{ number_format((float) ($rec->weight_damp ?? 0), 2) }} lbs
+                                        · {{ $rec->status ?? 'En Proceso' }}
                                     </option>
                                 @endforeach
                             </select>
-                            @error('drying_reception_id') <p class="mt-2 text-sm text-red-600">{{ $message }}</p> @enderror
+                            @error('drying_reception_id')
+                                <p class="text-xs font-semibold mt-1.5" style="color: #8A5A10;">{{ $message }}</p>
+                            @enderror
                         </div>
 
                         <div>
-                            <label for="date_cloused" class="block text-sm font-medium text-gray-700 mb-2">Fecha de Cierre</label>
-                            <input type="date" id="date_cloused" name="date_cloused" value="{{ old('date_cloused') }}" class="w-full rounded-xl border-gray-300 focus:border-indigo-500 shadow-sm transition-colors">
-                            @error('date_cloused') <p class="mt-2 text-sm text-red-600">{{ $message }}</p> @enderror
+                            <label for="final_status" class="block text-xs font-bold uppercase tracking-wider mb-2" style="color: #2d5743;">
+                                Estado final
+                            </label>
+                            <select id="final_status"
+                                    name="final_status"
+                                    required
+                                    class="w-full px-4 py-2.5 rounded-xl border text-sm focus:outline-none transition"
+                                    style="background-color: #FFFDF7; border-color: #D4C392; color: #2d5743;">
+                                <option value="Cerrado" @selected(old('final_status', 'Cerrado') === 'Cerrado')>Cerrado</option>
+                                <option value="Finalizado" @selected(old('final_status') === 'Finalizado')>Finalizado</option>
+                                <option value="Pendiente" @selected(old('final_status') === 'Pendiente')>Pendiente</option>
+                            </select>
+                            @error('final_status')
+                                <p class="text-xs font-semibold mt-1.5" style="color: #8A5A10;">{{ $message }}</p>
+                            @enderror
                         </div>
 
                         <div>
-                            <label for="extended_date" class="block text-sm font-medium text-gray-700 mb-2">Fecha Extendida (Opcional)</label>
-                            <input type="date" id="extended_date" name="extended_date" value="{{ old('extended_date') }}" class="w-full rounded-xl border-gray-300 focus:border-indigo-500 shadow-sm transition-colors">
-                            @error('extended_date') <p class="mt-2 text-sm text-red-600">{{ $message }}</p> @enderror
+                            <label for="extended_date" class="block text-xs font-bold uppercase tracking-wider mb-2" style="color: #2d5743;">
+                                Fecha de tendido / extensión
+                            </label>
+                            <input type="date"
+                                   id="extended_date"
+                                   name="extended_date"
+                                   value="{{ old('extended_date', date('Y-m-d')) }}"
+                                   required
+                                   class="w-full px-4 py-2.5 rounded-xl border text-sm focus:outline-none transition"
+                                   style="background-color: #FFFDF7; border-color: #D4C392; color: #2d5743;">
+                            @error('extended_date')
+                                <p class="text-xs font-semibold mt-1.5" style="color: #8A5A10;">{{ $message }}</p>
+                            @enderror
                         </div>
 
                         <div>
-                            <label for="pickup_date" class="block text-sm font-medium text-gray-700 mb-2">Fecha de Retiro (Opcional)</label>
-                            <input type="date" id="pickup_date" name="pickup_date" value="{{ old('pickup_date') }}" class="w-full rounded-xl border-gray-300 focus:border-indigo-500 shadow-sm transition-colors">
-                            @error('pickup_date') <p class="mt-2 text-sm text-red-600">{{ $message }}</p> @enderror
+                            <label for="pickup_date" class="block text-xs font-bold uppercase tracking-wider mb-2" style="color: #2d5743;">
+                                Fecha de recolección
+                            </label>
+                            <input type="date"
+                                   id="pickup_date"
+                                   name="pickup_date"
+                                   value="{{ old('pickup_date', date('Y-m-d')) }}"
+                                   required
+                                   class="w-full px-4 py-2.5 rounded-xl border text-sm focus:outline-none transition"
+                                   style="background-color: #FFFDF7; border-color: #D4C392; color: #2d5743;">
+                            @error('pickup_date')
+                                <p class="text-xs font-semibold mt-1.5" style="color: #8A5A10;">{{ $message }}</p>
+                            @enderror
+                        </div>
+
+                        <div>
+                            <label for="date_cloused" class="block text-xs font-bold uppercase tracking-wider mb-2" style="color: #2d5743;">
+                                Fecha de cierre
+                            </label>
+                            <input type="date"
+                                   id="date_cloused"
+                                   name="date_cloused"
+                                   value="{{ old('date_cloused', date('Y-m-d')) }}"
+                                   required
+                                   class="w-full px-4 py-2.5 rounded-xl border text-sm focus:outline-none transition"
+                                   style="background-color: #FFFDF7; border-color: #D4C392; color: #2d5743;">
+                            @error('date_cloused')
+                                <p class="text-xs font-semibold mt-1.5" style="color: #8A5A10;">{{ $message }}</p>
+                            @enderror
+                        </div>
+
+                        <div>
+                            <label for="hours_total" class="block text-xs font-bold uppercase tracking-wider mb-2" style="color: #2d5743;">
+                                Horas totales
+                            </label>
+                            <div class="relative flex items-center">
+                                <input type="number"
+                                       step="0.5"
+                                       min="0"
+                                       id="hours_total"
+                                       name="hours_total"
+                                       value="{{ old('hours_total') }}"
+                                       placeholder="0.0"
+                                       required
+                                       class="w-full px-4 py-2.5 pr-12 rounded-xl border text-sm font-semibold focus:outline-none transition"
+                                       style="background-color: #FFFDF7; border-color: #D4C392; color: #2d5743;">
+                                <span class="absolute right-4 text-xs font-bold" style="color: #8A7430;">hrs</span>
+                            </div>
+                            @error('hours_total')
+                                <p class="text-xs font-semibold mt-1.5" style="color: #8A5A10;">{{ $message }}</p>
+                            @enderror
+                        </div>
+
+                        <div>
+                            <label for="weight_gold" class="block text-xs font-bold uppercase tracking-wider mb-2" style="color: #2d5743;">
+                                Peso Gold (Lbs)
+                            </label>
+                            <div class="relative flex items-center">
+                                <input type="number"
+                                       step="0.01"
+                                       min="0"
+                                       id="weight_gold"
+                                       name="weight_gold"
+                                       value="{{ old('weight_gold') }}"
+                                       placeholder="0.00"
+                                       required
+                                       class="w-full px-4 py-2.5 pr-12 rounded-xl border text-sm font-semibold focus:outline-none transition"
+                                       style="background-color: #FFFDF7; border-color: #D4C392; color: #2d5743;">
+                                <span class="absolute right-4 text-xs font-bold" style="color: #8A7430;">lb</span>
+                            </div>
+                            @error('weight_gold')
+                                <p class="text-xs font-semibold mt-1.5" style="color: #8A5A10;">{{ $message }}</p>
+                            @enderror
+                        </div>
+
+                        <div>
+                            <label for="weight_damp" class="block text-xs font-bold uppercase tracking-wider mb-2" style="color: #2d5743;">
+                                Peso Húmedo (Lbs)
+                            </label>
+                            <div class="relative flex items-center">
+                                <input type="number"
+                                       step="0.01"
+                                       min="0"
+                                       id="weight_damp"
+                                       name="weight_damp"
+                                       value="{{ old('weight_damp') }}"
+                                       placeholder="0.00"
+                                       required
+                                       class="w-full px-4 py-2.5 pr-12 rounded-xl border text-sm font-semibold focus:outline-none transition"
+                                       style="background-color: #FFFDF7; border-color: #D4C392; color: #2d5743;">
+                                <span class="absolute right-4 text-xs font-bold" style="color: #8A7430;">lb</span>
+                            </div>
+                            @error('weight_damp')
+                                <p class="text-xs font-semibold mt-1.5" style="color: #8A5A10;">{{ $message }}</p>
+                            @enderror
+                        </div>
+
+                        <div>
+                            <label for="weight_dry" class="block text-xs font-bold uppercase tracking-wider mb-2" style="color: #2d5743;">
+                                Peso Seco (Lbs)
+                            </label>
+                            <div class="relative flex items-center">
+                                <input type="number"
+                                       step="0.01"
+                                       min="0"
+                                       id="weight_dry"
+                                       name="weight_dry"
+                                       value="{{ old('weight_dry') }}"
+                                       placeholder="0.00"
+                                       required
+                                       class="w-full px-4 py-2.5 pr-12 rounded-xl border text-sm font-semibold focus:outline-none transition"
+                                       style="background-color: #FFFDF7; border-color: #D4C392; color: #2d5743;">
+                                <span class="absolute right-4 text-xs font-bold" style="color: #8A7430;">lb</span>
+                            </div>
+                            @error('weight_dry')
+                                <p class="text-xs font-semibold mt-1.5" style="color: #8A5A10;">{{ $message }}</p>
+                            @enderror
+                        </div>
+
+                        <div>
+                            <label for="loss_humedity" class="block text-xs font-bold uppercase tracking-wider mb-2" style="color: #2d5743;">
+                                Pérdida de humedad (Lbs)
+                            </label>
+                            <div class="relative flex items-center">
+                                <input type="number"
+                                       step="0.01"
+                                       min="0"
+                                       id="loss_humedity"
+                                       name="loss_humedity"
+                                       value="{{ old('loss_humedity') }}"
+                                       placeholder="0.00"
+                                       required
+                                       class="w-full px-4 py-2.5 pr-12 rounded-xl border text-sm font-semibold focus:outline-none transition"
+                                       style="background-color: #FFFDF7; border-color: #D4C392; color: #2d5743;">
+                                <span class="absolute right-4 text-xs font-bold" style="color: #8A7430;">lb</span>
+                            </div>
+                            @error('loss_humedity')
+                                <p class="text-xs font-semibold mt-1.5" style="color: #8A5A10;">{{ $message }}</p>
+                            @enderror
+                        </div>
+
+                        <div>
+                            <label for="percentage_loss" class="block text-xs font-bold uppercase tracking-wider mb-2" style="color: #2d5743;">
+                                Porcentaje de pérdida (%)
+                            </label>
+                            <div class="relative flex items-center">
+                                <input type="number"
+                                       step="0.01"
+                                       min="0"
+                                       max="100"
+                                       id="percentage_loss"
+                                       name="percentage_loss"
+                                       value="{{ old('percentage_loss') }}"
+                                       placeholder="0.00"
+                                       required
+                                       class="w-full px-4 py-2.5 pr-12 rounded-xl border text-sm font-semibold focus:outline-none transition"
+                                       style="background-color: #FFFDF7; border-color: #D4C392; color: #2d5743;">
+                                <span class="absolute right-4 text-xs font-bold" style="color: #8A7430;">%</span>
+                            </div>
+                            @error('percentage_loss')
+                                <p class="text-xs font-semibold mt-1.5" style="color: #8A5A10;">{{ $message }}</p>
+                            @enderror
+                        </div>
+
+                        <div>
+                            <label for="bales_total" class="block text-xs font-bold uppercase tracking-wider mb-2" style="color: #2d5743;">
+                                Total de pacas
+                            </label>
+                            <input type="number"
+                                   step="1"
+                                   min="0"
+                                   id="bales_total"
+                                   name="bales_total"
+                                   value="{{ old('bales_total') }}"
+                                   placeholder="Ej. 15"
+                                   required
+                                   class="w-full px-4 py-2.5 rounded-xl border text-sm font-semibold focus:outline-none transition"
+                                   style="background-color: #FFFDF7; border-color: #D4C392; color: #2d5743;">
+                            @error('bales_total')
+                                <p class="text-xs font-semibold mt-1.5" style="color: #8A5A10;">{{ $message }}</p>
+                            @enderror
                         </div>
                     </div>
 
-                    <h3 class="text-lg font-bold text-gray-900 border-b border-gray-200 pb-2 mb-6">Pesos y Mermas</h3>
-                    <div class="grid grid-cols-1 md:grid-cols-4 gap-6 mb-8">
-                        <div>
-                            <label for="weight_gold" class="block text-sm font-medium text-gray-700 mb-2">Peso Oro</label>
-                            <input type="number" step="0.01" id="weight_gold" name="weight_gold" value="{{ old('weight_gold') }}" class="w-full rounded-xl border-gray-300 focus:border-indigo-500 shadow-sm transition-colors" placeholder="0.00">
-                            @error('weight_gold') <p class="mt-2 text-sm text-red-600">{{ $message }}</p> @enderror
+                    <div>
+                        <label for="weight_remnant" class="block text-xs font-bold uppercase tracking-wider mb-2" style="color: #2d5743;">
+                            Peso remanente (Lbs)
+                        </label>
+                        <div class="relative flex items-center">
+                            <input type="number"
+                                   step="0.01"
+                                   min="0"
+                                   id="weight_remnant"
+                                   name="weight_remnant"
+                                   value="{{ old('weight_remnant', '0.00') }}"
+                                   placeholder="0.00"
+                                   required
+                                   class="w-full px-4 py-2.5 pr-12 rounded-xl border text-sm font-semibold focus:outline-none transition"
+                                   style="background-color: #FFFDF7; border-color: #D4C392; color: #2d5743;">
+                            <span class="absolute right-4 text-xs font-bold" style="color: #8A7430;">lb</span>
                         </div>
-                        <div>
-                            <label for="weight_damp" class="block text-sm font-medium text-gray-700 mb-2">Peso Húmedo</label>
-                            <input type="number" step="0.01" id="weight_damp" name="weight_damp" value="{{ old('weight_damp') }}" class="w-full rounded-xl border-gray-300 focus:border-indigo-500 shadow-sm transition-colors" placeholder="0.00">
-                            @error('weight_damp') <p class="mt-2 text-sm text-red-600">{{ $message }}</p> @enderror
-                        </div>
-                        <div>
-                            <label for="weight_dry" class="block text-sm font-medium text-gray-700 mb-2">Peso Seco</label>
-                            <input type="number" step="0.01" id="weight_dry" name="weight_dry" value="{{ old('weight_dry') }}" class="w-full rounded-xl border-gray-300 focus:border-indigo-500 shadow-sm transition-colors" placeholder="0.00">
-                            @error('weight_dry') <p class="mt-2 text-sm text-red-600">{{ $message }}</p> @enderror
-                        </div>
-                        <div>
-                            <label for="weight_remnant" class="block text-sm font-medium text-gray-700 mb-2">Peso Remanente</label>
-                            <input type="number" step="0.01" id="weight_remnant" name="weight_remnant" value="{{ old('weight_remnant') }}" class="w-full rounded-xl border-gray-300 focus:border-indigo-500 shadow-sm transition-colors" placeholder="0.00">
-                            @error('weight_remnant') <p class="mt-2 text-sm text-red-600">{{ $message }}</p> @enderror
-                        </div>
-
-                        <div class="md:col-span-2">
-                            <label for="loss_humedity" class="block text-sm font-medium text-gray-700 mb-2">Merma de Humedad (Lbs)</label>
-                            <input type="number" step="0.01" id="loss_humedity" name="loss_humedity" value="{{ old('loss_humedity') }}" class="w-full rounded-xl border-gray-300 focus:border-indigo-500 shadow-sm transition-colors" placeholder="0.00">
-                            @error('loss_humedity') <p class="mt-2 text-sm text-red-600">{{ $message }}</p> @enderror
-                        </div>
-                        <div class="md:col-span-2">
-                            <label for="percentage_loss" class="block text-sm font-medium text-gray-700 mb-2">Porcentaje de Merma (%)</label>
-                            <input type="number" step="0.01" id="percentage_loss" name="percentage_loss" value="{{ old('percentage_loss') }}" class="w-full rounded-xl border-gray-300 focus:border-indigo-500 shadow-sm transition-colors" placeholder="0.00">
-                            @error('percentage_loss') <p class="mt-2 text-sm text-red-600">{{ $message }}</p> @enderror
-                        </div>
+                        @error('weight_remnant')
+                            <p class="text-xs font-semibold mt-1.5" style="color: #8A5A10;">{{ $message }}</p>
+                        @enderror
                     </div>
 
-                    <h3 class="text-lg font-bold text-gray-900 border-b border-gray-200 pb-2 mb-6">Resultados Finales</h3>
-                    <div class="grid grid-cols-1 md:grid-cols-3 gap-6 mb-6">
-                        <div>
-                            <label for="bales_total" class="block text-sm font-medium text-gray-700 mb-2">Total de Pacas</label>
-                            <input type="number" id="bales_total" name="bales_total" value="{{ old('bales_total') }}" class="w-full rounded-xl border-gray-300 focus:border-indigo-500 shadow-sm transition-colors" placeholder="Ej. 25">
-                            @error('bales_total') <p class="mt-2 text-sm text-red-600">{{ $message }}</p> @enderror
-                        </div>
-                        <div>
-                            <label for="hours_total" class="block text-sm font-medium text-gray-700 mb-2">Horas Totales</label>
-                            <input type="number" step="0.01" id="hours_total" name="hours_total" value="{{ old('hours_total') }}" class="w-full rounded-xl border-gray-300 focus:border-indigo-500 shadow-sm transition-colors" placeholder="Ej. 120.5">
-                            @error('hours_total') <p class="mt-2 text-sm text-red-600">{{ $message }}</p> @enderror
-                        </div>
-                        <div>
-                            <label for="final_status" class="block text-sm font-medium text-gray-700 mb-2">Estado Final</label>
-                            <input type="text" id="final_status" name="final_status" value="{{ old('final_status') }}" class="w-full rounded-xl border-gray-300 focus:border-indigo-500 shadow-sm transition-colors" placeholder="Ej. Completado, Aprobado...">
-                            @error('final_status') <p class="mt-2 text-sm text-red-600">{{ $message }}</p> @enderror
-                        </div>
-                    </div>
-
-                    <div class="flex items-center justify-end gap-4 mt-8 pt-6 border-t border-gray-100">
-                        <a href="{{ route('drying_closures.index') }}" class="inline-flex items-center px-4 py-2 bg-white border border-gray-300 rounded-xl font-semibold text-xs text-gray-700 uppercase tracking-widest shadow-sm hover:bg-gray-50 transition ease-in-out duration-150">
+                    <div class="pt-5 border-t flex items-center justify-end gap-3" style="border-color: #D4C392;">
+                        <a href="{{ route($routePrefix . '.index') }}"
+                           class="px-5 py-2.5 rounded-xl border text-sm font-semibold transition hover:bg-[#EEDCA6]"
+                           style="background-color: #EEDCA6; border-color: #C59B27; color: #2d5743;">
                             Cancelar
                         </a>
-                        <button type="submit" class="inline-flex items-center px-4 py-2 bg-indigo-600 border border-transparent rounded-xl font-semibold text-xs text-white uppercase tracking-widest hover:bg-indigo-700 focus:bg-indigo-700 active:bg-indigo-900 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:ring-offset-2 transition ease-in-out duration-150 shadow-lg shadow-indigo-500/30">
-                            Guardar Cierre
+
+                        <button type="submit"
+                                class="px-6 py-2.5 rounded-xl text-sm font-bold transition hover:opacity-95 shadow-sm"
+                                style="background-color: #2d5743; color: #F6EBCB;">
+                            Guardar
                         </button>
                     </div>
-                </form>
+                </div>
+            </form>
 
-            </div>
         </div>
     </div>
 </x-app-layout>

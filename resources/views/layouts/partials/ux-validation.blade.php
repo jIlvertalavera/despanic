@@ -6,19 +6,19 @@
     }
 
     .dp-input-valid {
-        border-color: #284B39 !important;
-        box-shadow: 0 0 0 3px rgba(40, 75, 57, 0.10) !important;
+        border-color: #059669 !important;
+        box-shadow: 0 0 0 3px rgba(5, 150, 105, 0.12) !important;
     }
 
     .dp-inline-error {
         display: flex;
         align-items: center;
         gap: 0.375rem;
-        margin-top: 0.375rem;
+        margin-top: 0.4rem;
         font-size: 0.75rem;
         font-weight: 600;
-        color: #B91C1C;
-        animation: dpFadeIn 0.18s ease-out;
+        color: #DC2626;
+        animation: dpFadeIn 0.16s ease-out;
     }
 
     .dp-char-counter {
@@ -26,11 +26,11 @@
         text-align: right;
         font-size: 0.7rem;
         font-weight: 600;
-        color: #6B5B28;
+        color: #64748B;
     }
 
     .dp-char-counter.is-limit {
-        color: #B91C1C;
+        color: #DC2626;
     }
 
     @keyframes dpFadeIn {
@@ -45,15 +45,15 @@
     }
 
     .dp-shake {
-        animation: dpShake 0.25s ease-in-out;
+        animation: dpShake 0.24s ease-in-out;
     }
 
     .dp-spinner {
         display: inline-block;
         width: 14px;
         height: 14px;
-        border: 2px solid rgba(252, 248, 236, 0.35);
-        border-top-color: #FCF8EC;
+        border: 2px solid rgba(255, 255, 255, 0.35);
+        border-top-color: #FFFFFF;
         border-radius: 50%;
         animation: dpSpin 0.65s linear infinite;
         vertical-align: middle;
@@ -100,7 +100,6 @@ document.addEventListener('DOMContentLoaded', () => {
     const clearFieldError = (el) => {
         el.classList.remove('dp-input-invalid', 'dp-shake');
         el.removeAttribute('aria-invalid');
-
         const parent = el.parentElement;
         if (!parent) return;
 
@@ -256,16 +255,16 @@ document.addEventListener('DOMContentLoaded', () => {
                 e.preventDefault();
                 Swal.fire({
                     title: form.dataset.confirmTitle || '¿Eliminar este registro?',
-                    text: form.dataset.confirmText || 'Esta acción no se puede deshacer y afectará el historial de trazabilidad.',
+                    text: form.dataset.confirmText || 'Esta acción no se puede deshacer y validará dependencias de trazabilidad.',
                     icon: 'warning',
                     showCancelButton: true,
-                    confirmButtonColor: '#991B1B',
-                    cancelButtonColor: '#284B39',
+                    confirmButtonColor: '#DC2626',
+                    cancelButtonColor: '#0F172A',
                     confirmButtonText: 'Sí, eliminar',
                     cancelButtonText: 'Cancelar',
-                    background: '#FCF8EC',
-                    color: '#181A18',
-                    iconColor: '#C59B27',
+                    background: '#FFFFFF',
+                    color: '#0F172A',
+                    iconColor: '#D97706',
                 }).then((result) => {
                     if (result.isConfirmed) {
                         form.dataset.confirmed = 'true';
@@ -357,9 +356,9 @@ document.addEventListener('DOMContentLoaded', () => {
                         showConfirmButton: false,
                         timer: 3500,
                         timerProgressBar: true,
-                        background: '#FCF8EC',
-                        color: '#284B39',
-                        iconColor: '#C59B27',
+                        background: '#FFFFFF',
+                        color: '#0F172A',
+                        iconColor: '#D97706',
                     });
                 }
                 return;
@@ -400,14 +399,14 @@ document.addEventListener('DOMContentLoaded', () => {
             showConfirmButton: false,
             timer: 3500,
             timerProgressBar: true,
-            background: '#FCF8EC',
-            color: '#284B39',
+            background: '#FFFFFF',
+            color: '#0F172A',
         });
 
         @if (session('success'))
             Toast.fire({
                 icon: 'success',
-                iconColor: '#284B39',
+                iconColor: '#059669',
                 title: @json(session('success')),
             });
         @endif
@@ -415,7 +414,7 @@ document.addEventListener('DOMContentLoaded', () => {
         @if (session('warning'))
             Toast.fire({
                 icon: 'warning',
-                iconColor: '#C59B27',
+                iconColor: '#D97706',
                 title: @json(session('warning')),
             });
         @endif
@@ -423,19 +422,19 @@ document.addEventListener('DOMContentLoaded', () => {
         @if (session('error'))
             Swal.fire({
                 icon: 'error',
-                title: 'No se pudo completar la acción',
+                title: 'Operación restringida',
                 text: @json(session('error')),
                 confirmButtonText: 'Entendido',
-                confirmButtonColor: '#284B39',
-                background: '#FCF8EC',
-                color: '#181A18',
+                confirmButtonColor: '#0F172A',
+                background: '#FFFFFF',
+                color: '#0F172A',
             });
         @endif
 
         @if ($errors->any())
             Toast.fire({
                 icon: 'warning',
-                iconColor: '#C59B27',
+                iconColor: '#D97706',
                 title: 'Hay {{ $errors->count() }} {{ $errors->count() === 1 ? "campo" : "campos" }} por corregir.',
             });
         @endif

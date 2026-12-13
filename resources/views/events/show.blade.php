@@ -1,99 +1,147 @@
 <x-app-layout>
-    <div class="py-8 px-6 sm:px-8">
-        <div class="max-w-5xl mx-auto space-y-6">
+    @php
+        $registro = $event ?? $item ?? $record ?? null;
+        $pilon    = $registro?->pilon ?? null;
 
-            <div class="flex items-center justify-between gap-4">
+        $fechaFormateada = '—';
+        if (!empty($registro?->date)) {
+            try {
+                $fechaFormateada = \Carbon\Carbon::parse($registro->date)->format('d/m/Y');
+            } catch (\Throwable $e) {
+                $fechaFormateada = $registro->date;
+            }
+        }
+
+        $creadoFormateado = null;
+        if (!empty($registro?->created_at)) {
+            try {
+                $creadoFormateado = \Carbon\Carbon::parse($registro->created_at)->format('d/m/Y H:i');
+            } catch (\Throwable $e) {
+                $creadoFormateado = null;
+            }
+        }
+    @endphp
+
+    <div class="py-8 px-6 sm:px-8 min-h-screen" style="background-color: #EDE0B8;">
+        <div class="max-w-4xl mx-auto space-y-6">
+
+            <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
                 <div>
-                    <p class="text-xs font-bold uppercase tracking-widest" style="color: #8A7430;">
-                        ÁREA 02 · FERMENTACIÓN EN PILONES
+                    <p class="text-xs font-bold uppercase tracking-widest" style="color: #C59B27;">
+                        Área 02 · Pilones y Fermentación
                     </p>
-                    <h2 class="font-bold text-3xl tracking-tight mt-0.5" style="color: #181A18;">
-                        {{ __('Detalle de Evento') }}
-                    </h2>
+                    <h1 class="text-2xl sm:text-3xl font-bold tracking-tight mt-0.5" style="color: #2d5743;">
+                        Detalle de Evento
+                    </h1>
                 </div>
+
                 <a href="{{ route('events.index') }}"
-                   class="text-sm font-semibold hover:underline transition"
-                   style="color: #181A18;">
-                    ← Volver
+                   class="text-sm font-semibold inline-flex items-center gap-1.5 hover:underline self-start sm:self-auto"
+                   style="color: #2d5743;">
+                    <span>←</span>
+                    <span>Volver al listado</span>
                 </a>
             </div>
 
-            @php
-                $pilonEtiqueta = $event->pilon->number ?? $event->pilons->number ?? ('Pilón #' . $event->pilon_id);
-                $tipoEvento = $event->event_type ?? $event->type ?? 'Evento';
-                $fechaEvento = $event->date ?? $event->event_date ?? '—';
-                $observacionesEvento = $event->observations ?? $event->remarks ?? $event->description ?? 'Sin observaciones';
-            @endphp
+            <div class="rounded-3xl border shadow-sm overflow-hidden"
+                 style="background-color: #F6EBCB; border-color: #D4C392;">
 
-            <div class="overflow-hidden rounded-3xl border shadow-sm"
-                 style="background-color: #FCF8EC; border-color: #DEC994;">
+                <div class="px-6 sm:px-8 py-5 border-b flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4"
+                     style="background-color: #2d5743; border-color: #234434;">
+                    <div>
+                        <span class="text-[11px] font-bold uppercase tracking-widest" style="color: #EEDCA6;">
+                            Evento registrado · #{{ $registro->id ?? '—' }}
+                        </span>
+                        <h2 class="text-xl sm:text-2xl font-bold text-white mt-0.5">
+                            {{ $pilon?->number ?? 'Pilón #' . ($registro->pilon_id ?? '—') }}
+                        </h2>
+                    </div>
 
-                <div class="px-7 py-4 flex items-center justify-between"
-                     style="background-color: #284B39; color: #FCF8EC;">
-                    <span class="text-xs font-bold uppercase tracking-widest">
-                        INFORMACIÓN DE EVENTO #{{ str_pad($event->id, 2, '0', STR_PAD_LEFT) }}
-                    </span>
-                    <span class="text-xs font-bold uppercase tracking-widest opacity-90">
-                        DESPANIC S.A.
+                    <span class="px-3.5 py-1.5 rounded-full text-xs font-bold border self-start sm:self-auto"
+                          style="background-color: rgba(246, 235, 203, 0.14); border-color: #EEDCA6; color: #F6EBCB;">
+                        {{ $registro->type ?? 'Evento' }}
                     </span>
                 </div>
 
-                <div class="p-7 sm:p-8 space-y-6">
-                    <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
-                        <div class="p-4 rounded-2xl border"
-                             style="background-color: #FFFFFF; border-color: #DEC994;">
-                            <p class="text-xs font-bold uppercase tracking-wider" style="color: #8A7430;">
-                                PILÓN
+                <div class="p-6 sm:p-8 space-y-6">
+                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                        <div class="rounded-2xl p-4 border" style="background-color: #FFFDF7; border-color: #D4C392;">
+                            <p class="text-[11px] font-bold uppercase tracking-wider" style="color: #8A7430;">
+                                Tipo de evento
                             </p>
-                            <p class="mt-1.5 text-base font-bold" style="color: #181A18;">
-                                {{ $pilonEtiqueta }}
-                            </p>
-                        </div>
-
-                        <div class="p-4 rounded-2xl border"
-                             style="background-color: #FFFFFF; border-color: #DEC994;">
-                            <p class="text-xs font-bold uppercase tracking-wider" style="color: #8A7430;">
-                                TIPO DE EVENTO
-                            </p>
-                            <p class="mt-1.5 text-base font-bold" style="color: #181A18;">
-                                {{ $tipoEvento }}
+                            <p class="text-lg font-bold mt-1.5" style="color: #2d5743;">
+                                {{ $registro->type ?? '—' }}
                             </p>
                         </div>
 
-                        <div class="p-4 rounded-2xl border"
-                             style="background-color: #FFFFFF; border-color: #DEC994;">
-                            <p class="text-xs font-bold uppercase tracking-wider" style="color: #8A7430;">
-                                FECHA
+                        <div class="rounded-2xl p-4 border" style="background-color: #FFFDF7; border-color: #D4C392;">
+                            <p class="text-[11px] font-bold uppercase tracking-wider" style="color: #8A7430;">
+                                Fecha del evento
                             </p>
-                            <p class="mt-1.5 text-base font-bold" style="color: #181A18;">
-                                {{ $fechaEvento }}
+                            <p class="text-lg font-bold mt-1.5" style="color: #2d5743;">
+                                {{ $fechaFormateada }}
+                            </p>
+                        </div>
+
+                        <div class="rounded-2xl p-4 border" style="background-color: #FFFDF7; border-color: #D4C392;">
+                            <p class="text-[11px] font-bold uppercase tracking-wider" style="color: #8A7430;">
+                                Estado del pilón
+                            </p>
+                            <p class="text-lg font-bold mt-1.5" style="color: #2d5743;">
+                                {{ $pilon?->status ?? 'Registrado' }}
                             </p>
                         </div>
                     </div>
 
-                    <div class="p-4 rounded-2xl border"
-                         style="background-color: #FFFFFF; border-color: #DEC994;">
-                        <p class="text-xs font-bold uppercase tracking-wider" style="color: #8A7430;">
-                            OBSERVACIONES
+                    <div class="rounded-2xl p-5 border space-y-2" style="background-color: #FFFDF7; border-color: #D4C392;">
+                        <p class="text-xs font-bold uppercase tracking-wider" style="color: #2d5743;">
+                            Observaciones
                         </p>
-                        <p class="mt-1.5 text-sm leading-relaxed" style="color: #181A18;">
-                            {{ $observacionesEvento }}
+                        <p class="text-sm leading-relaxed" style="color: #3A5A40;">
+                            {{ !empty($registro->observations) ? $registro->observations : 'Sin observaciones registradas en este evento.' }}
                         </p>
                     </div>
 
-                    <div class="pt-5 border-t flex items-center justify-end gap-3" style="border-color: #DEC994;">
-                        <a href="{{ route('events.index') }}"
-                           class="px-5 py-2.5 rounded-xl text-sm font-semibold border transition hover:opacity-90"
-                           style="background-color: #F5E9C6; border-color: #DEC994; color: #181A18;">
-                            Volver al listado
-                        </a>
-                        <a href="{{ route('events.edit', $event->id) }}"
-                           class="px-6 py-2.5 rounded-xl text-sm font-semibold transition hover:opacity-95 shadow-sm"
-                           style="background-color: #284B39; color: #FCF8EC;">
-                            Editar Registro
-                        </a>
+                    @if ($creadoFormateado)
+                        <p class="text-xs" style="color: #8A7430;">
+                            Registrado en el sistema el {{ $creadoFormateado }} · DESPANIC S.A.
+                        </p>
+                    @endif
+
+                    <div class="pt-5 border-t flex flex-wrap items-center justify-between gap-3" style="border-color: #D4C392;">
+                        @if (!empty($registro?->id))
+                            <form action="{{ route('events.destroy', $registro->id) }}"
+                                  method="POST"
+                                  class="dp-delete-form"
+                                  data-item-label="el evento #{{ $registro->id }} ({{ $registro->type ?? 'Evento' }})">
+                                @csrf
+                                @method('DELETE')
+                                <button type="submit"
+                                        class="px-4 py-2.5 rounded-xl border text-xs font-bold uppercase tracking-wider transition hover:opacity-90"
+                                        style="background-color: #F6EBCB; border-color: #C59B27; color: #8A5A10;">
+                                    Eliminar
+                                </button>
+                            </form>
+                        @endif
+
+                        <div class="flex items-center gap-3 ml-auto">
+                            <a href="{{ route('events.index') }}"
+                               class="px-5 py-2.5 rounded-xl border text-xs font-bold uppercase tracking-wider transition hover:bg-[#EEDCA6]"
+                               style="background-color: #EEDCA6; border-color: #C59B27; color: #2d5743;">
+                                Volver
+                            </a>
+
+                            @if (!empty($registro?->id))
+                                <a href="{{ route('events.edit', $registro->id) }}"
+                                   class="px-6 py-2.5 rounded-xl text-xs font-bold uppercase tracking-wider transition hover:opacity-95 shadow-sm"
+                                   style="background-color: #2d5743; color: #F6EBCB;">
+                                    Editar evento
+                                </a>
+                            @endif
+                        </div>
                     </div>
                 </div>
+
             </div>
 
         </div>

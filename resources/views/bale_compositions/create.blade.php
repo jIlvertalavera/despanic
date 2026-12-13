@@ -1,81 +1,186 @@
 <x-app-layout>
-    <x-slot name="header">
-        <div class="flex items-center justify-between">
-            <h2 class="font-semibold text-2xl text-gray-800 leading-tight tracking-tight">
-                {{ __('Registrar Composición de Paca') }}
-            </h2>
-            <a href="{{ route('bale_compositions.index') }}" class="text-sm text-gray-500 hover:text-indigo-600 transition-colors font-medium">
-                &larr; Volver a la lista
-            </a>
-        </div>
-    </x-slot>
+    @php
+        $pacasList   = $bale_packagings ?? $balePackagings ?? $packagings ?? $bales ?? collect();
+        $clasesList  = $tobacco_classes ?? $tobaccoClasses ?? $classes ?? collect();
+        $routePrefix = collect(['bale_compositions', 'bale_composition', 'bale-compositions'])
+            ->first(fn ($p) => Route::has($p . '.store')) ?? 'bale_compositions';
+    @endphp
 
-    <div class="py-12">
-        <div class="max-w-3xl mx-auto sm:px-6 lg:px-8">
-            <div class="bg-white overflow-hidden shadow-xl sm:rounded-2xl border border-gray-100 p-8">
-                
-                <form action="{{ route('bale_compositions.store') }}" method="POST" novalidate>
-                    @csrf
-                    
-                    <div class="grid grid-cols-1 md:grid-cols-2 gap-6 mb-6">
-                        <div class="md:col-span-2">
-                            <label for="bale_drying_id" class="block text-sm font-medium text-gray-700 mb-2">Paca de Destino</label>
-                            <select id="bale_drying_id" name="bale_drying_id" class="w-full rounded-xl border-gray-300 focus:border-indigo-500 focus:ring focus:ring-indigo-500 focus:ring-opacity-20 shadow-sm transition-colors">
-                                <option value="">-- Seleccione una Paca --</option>
-                                @foreach($bale_dryings as $paca)
-                                    <option value="{{ $paca->id }}" {{ old('bale_drying_id') == $paca->id ? 'selected' : '' }}>
-                                        Paca: {{ $paca->bale_code }} - Peso: {{ $paca->net_weight }} lbs
+    <div class="py-8 px-6 sm:px-8 min-h-screen" style="background-color: #EDE0B8;">
+        <div class="max-w-4xl mx-auto space-y-6">
+
+            <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+                <div>
+                    <p class="text-xs font-bold uppercase tracking-widest" style="color: #C59B27;">
+                        Área de Empaque · Control de Pacas
+                    </p>
+                    <h1 class="text-2xl sm:text-3xl font-bold tracking-tight mt-0.5" style="color: #2d5743;">
+                        Nueva Composición de Paca
+                    </h1>
+                </div>
+
+                <a href="{{ route($routePrefix . '.index') }}"
+                   class="text-sm font-semibold inline-flex items-center gap-1.5 hover:underline self-start sm:self-auto"
+                   style="color: #2d5743;">
+                    <span>←</span>
+                    <span>Volver</span>
+                </a>
+            </div>
+
+            <form action="{{ route($routePrefix . '.store') }}" method="POST"
+                  class="rounded-3xl border shadow-sm overflow-hidden"
+                  style="background-color: #F6EBCB; border-color: #D4C392;">
+                @csrf
+
+                <div class="px-6 sm:px-8 py-4 border-b flex items-center justify-between"
+                     style="background-color: #2d5743; border-color: #234434;">
+                    <span class="text-xs font-bold uppercase tracking-wider" style="color: #EEDCA6;">
+                        Registro de composición por paca
+                    </span>
+                    <span class="text-xs font-medium text-white">
+                        DESPANIC S.A.
+                    </span>
+                </div>
+
+                <div class="p-6 sm:p-8 space-y-6">
+                    @if (View::exists('components.form-errors'))
+                        <x-form-errors />
+                    @endif
+
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                        <div>
+                            <label for="bale_packaging_id" class="block text-xs font-bold uppercase tracking-wider mb-2" style="color: #2d5743;">
+                                Paca de empaque
+                            </label>
+                            <select id="bale_packaging_id"
+                                    name="bale_packaging_id"
+                                    required
+                                    class="w-full px-4 py-2.5 rounded-xl border text-sm focus:outline-none transition"
+                                    style="background-color: #FFFDF7; border-color: #D4C392; color: #2d5743;">
+                                <option value="">Selecciona una paca...</option>
+                                @foreach ($pacasList as $paca)
+                                    <option value="{{ $paca->id }}" @selected(old('bale_packaging_id') == $paca->id)>
+                                        {{ $paca->bale_number ?? ('PAC-' . str_pad((string) $paca->id, 3, '0', STR_PAD_LEFT)) }}
+                                        @if (!empty($paca->class_name))
+                                            · {{ $paca->class_name }}
+                                        @endif
                                     </option>
                                 @endforeach
                             </select>
-                            @error('bale_drying_id')
-                                <p class="mt-2 text-sm text-red-600">{{ $message }}</p>
-                            @enderror
-                        </div>
-
-                        <div class="md:col-span-2">
-                            <label for="drying_reception_id" class="block text-sm font-medium text-gray-700 mb-2">Recepción de Secado (Origen)</label>
-                            <select id="drying_reception_id" name="drying_reception_id" class="w-full rounded-xl border-gray-300 focus:border-indigo-500 focus:ring focus:ring-indigo-500 focus:ring-opacity-20 shadow-sm transition-colors">
-                                <option value="">-- Seleccione Recepción --</option>
-                                @foreach($drying_receptions as $reception)
-                                    <option value="{{ $reception->id }}" {{ old('drying_reception_id') == $reception->id ? 'selected' : '' }}>
-                                        Rec #{{ $reception->id }} - Fecha: {{ \Carbon\Carbon::parse($reception->date_income)->format('d/m/Y') }}
-                                    </option>
-                                @endforeach
-                            </select>
-                            @error('drying_reception_id')
-                                <p class="mt-2 text-sm text-red-600">{{ $message }}</p>
+                            @error('bale_packaging_id')
+                                <p class="text-xs font-semibold mt-1.5" style="color: #8A5A10;">{{ $message }}</p>
                             @enderror
                         </div>
 
                         <div>
-                            <label for="pounds_contributed" class="block text-sm font-medium text-gray-700 mb-2">Libras Aportadas</label>
-                            <input type="number" step="0.01" id="pounds_contributed" name="pounds_contributed" value="{{ old('pounds_contributed') }}" class="w-full rounded-xl border-gray-300 focus:border-indigo-500 focus:ring focus:ring-indigo-500 focus:ring-opacity-20 shadow-sm transition-colors" placeholder="Ej. 100.50">
-                            @error('pounds_contributed')
-                                <p class="mt-2 text-sm text-red-600">{{ $message }}</p>
+                            <label for="class_name" class="block text-xs font-bold uppercase tracking-wider mb-2" style="color: #2d5743;">
+                                Clase de tabaco
+                            </label>
+                            @if ($clasesList->count() > 0)
+                                <select id="class_name"
+                                        name="class_name"
+                                        required
+                                        class="w-full px-4 py-2.5 rounded-xl border text-sm focus:outline-none transition"
+                                        style="background-color: #FFFDF7; border-color: #D4C392; color: #2d5743;">
+                                    <option value="">Selecciona una clase...</option>
+                                    @foreach ($clasesList as $clase)
+                                        @php $nombreClase = $clase->name ?? $clase->nombre ?? $clase->description; @endphp
+                                        <option value="{{ $nombreClase }}" @selected(old('class_name') === $nombreClase)>
+                                            {{ $nombreClase }}
+                                        </option>
+                                    @endforeach
+                                </select>
+                            @else
+                                <input type="text"
+                                       id="class_name"
+                                       name="class_name"
+                                       value="{{ old('class_name') }}"
+                                       placeholder="Ej. Viso, Ligero, Seco o Capa"
+                                       required
+                                       class="w-full px-4 py-2.5 rounded-xl border text-sm focus:outline-none transition"
+                                       style="background-color: #FFFDF7; border-color: #D4C392; color: #2d5743;">
+                            @endif
+                            @error('class_name')
+                                <p class="text-xs font-semibold mt-1.5" style="color: #8A5A10;">{{ $message }}</p>
                             @enderror
                         </div>
 
                         <div>
-                            <label for="remant" class="block text-sm font-medium text-gray-700 mb-2">Remanente (Lbs)</label>
-                            <input type="number" step="0.01" id="remant" name="remant" value="{{ old('remant') }}" class="w-full rounded-xl border-gray-300 focus:border-indigo-500 focus:ring focus:ring-indigo-500 focus:ring-opacity-20 shadow-sm transition-colors" placeholder="Ej. 15.00">
-                            @error('remant')
-                                <p class="mt-2 text-sm text-red-600">{{ $message }}</p>
+                            <label for="pounds" class="block text-xs font-bold uppercase tracking-wider mb-2" style="color: #2d5743;">
+                                Peso / Libras
+                            </label>
+                            <div class="relative flex items-center">
+                                <input type="number"
+                                       step="0.01"
+                                       min="0"
+                                       id="pounds"
+                                       name="pounds"
+                                       value="{{ old('pounds') }}"
+                                       placeholder="0.00"
+                                       required
+                                       class="w-full px-4 py-2.5 pr-12 rounded-xl border text-sm font-semibold focus:outline-none transition"
+                                       style="background-color: #FFFDF7; border-color: #D4C392; color: #2d5743;">
+                                <span class="absolute right-4 text-xs font-bold" style="color: #8A7430;">lb</span>
+                            </div>
+                            @error('pounds')
+                                <p class="text-xs font-semibold mt-1.5" style="color: #8A5A10;">{{ $message }}</p>
+                            @enderror
+                        </div>
+
+                        <div>
+                            <label for="percentage" class="block text-xs font-bold uppercase tracking-wider mb-2" style="color: #2d5743;">
+                                Proporción (%)
+                            </label>
+                            <div class="relative flex items-center">
+                                <input type="number"
+                                       step="0.01"
+                                       min="0"
+                                       max="100"
+                                       id="percentage"
+                                       name="percentage"
+                                       value="{{ old('percentage') }}"
+                                       placeholder="0.00"
+                                       class="w-full px-4 py-2.5 pr-12 rounded-xl border text-sm font-semibold focus:outline-none transition"
+                                       style="background-color: #FFFDF7; border-color: #D4C392; color: #2d5743;">
+                                <span class="absolute right-4 text-xs font-bold" style="color: #8A7430;">%</span>
+                            </div>
+                            @error('percentage')
+                                <p class="text-xs font-semibold mt-1.5" style="color: #8A5A10;">{{ $message }}</p>
                             @enderror
                         </div>
                     </div>
 
-                    <div class="flex items-center justify-end gap-4 mt-8 pt-6 border-t border-gray-100">
-                        <a href="{{ route('bale_compositions.index') }}" class="inline-flex items-center px-4 py-2 bg-white border border-gray-300 rounded-xl font-semibold text-xs text-gray-700 uppercase tracking-widest shadow-sm hover:bg-gray-50 transition ease-in-out duration-150">
+                    <div>
+                        <label for="observations" class="block text-xs font-bold uppercase tracking-wider mb-2" style="color: #2d5743;">
+                            Observaciones (opcional)
+                        </label>
+                        <textarea id="observations"
+                                  name="observations"
+                                  rows="3"
+                                  placeholder="Notas sobre la mezcla o distribución dentro de la paca..."
+                                  class="w-full px-4 py-2.5 rounded-xl border text-sm focus:outline-none transition"
+                                  style="background-color: #FFFDF7; border-color: #D4C392; color: #2d5743;">{{ old('observations') }}</textarea>
+                        @error('observations')
+                            <p class="text-xs font-semibold mt-1.5" style="color: #8A5A10;">{{ $message }}</p>
+                        @enderror
+                    </div>
+
+                    <div class="pt-5 border-t flex items-center justify-end gap-3" style="border-color: #D4C392;">
+                        <a href="{{ route($routePrefix . '.index') }}"
+                           class="px-5 py-2.5 rounded-xl border text-sm font-semibold transition hover:bg-[#EEDCA6]"
+                           style="background-color: #EEDCA6; border-color: #C59B27; color: #2d5743;">
                             Cancelar
                         </a>
-                        <button type="submit" class="inline-flex items-center px-4 py-2 bg-indigo-600 border border-transparent rounded-xl font-semibold text-xs text-white uppercase tracking-widest hover:bg-indigo-700 focus:bg-indigo-700 active:bg-indigo-900 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:ring-offset-2 transition ease-in-out duration-150 shadow-lg shadow-indigo-500/30">
-                            Guardar Composición
+
+                        <button type="submit"
+                                class="px-6 py-2.5 rounded-xl text-sm font-bold transition hover:opacity-95 shadow-sm"
+                                style="background-color: #2d5743; color: #F6EBCB;">
+                            Guardar
                         </button>
                     </div>
-                </form>
+                </div>
+            </form>
 
-            </div>
         </div>
     </div>
 </x-app-layout>

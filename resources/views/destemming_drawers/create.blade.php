@@ -1,166 +1,163 @@
 <x-app-layout>
-    <div class="py-8 px-6 sm:px-8">
-        <div class="max-w-5xl mx-auto space-y-6">
+    @php
+        $pilonsList   = $pilons ?? collect();
+        $clasesList   = $tobacco_classes ?? $tobaccoClasses ?? $classes ?? collect();
+        $ultimoId     = \App\Models\DestemmingDrawer::max('id') ?? 0;
+        $siguienteNum = $nextDrawerNumber ?? $next_drawer_number ?? ('CAJ-' . str_pad((string) ($ultimoId + 1), 3, '0', STR_PAD_LEFT));
+    @endphp
 
-            <div class="flex items-center justify-between gap-4">
+    <div class="py-8 px-6 sm:px-8 min-h-screen" style="background-color: #EDE0B8;">
+        <div class="max-w-4xl mx-auto space-y-6">
+
+            <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
                 <div>
-                    <p class="text-xs font-bold uppercase tracking-widest" style="color: #8A7430;">
-                        ÁREA 03 · DESPALILLO
+                    <p class="text-xs font-bold uppercase tracking-widest" style="color: #C59B27;">
+                        Área 03 · Proceso de Despalillo
                     </p>
-                    <h2 class="font-bold text-3xl tracking-tight mt-0.5" style="color: #284B39;">
-                        {{ __('Nuevo Cajón') }}
-                    </h2>
+                    <h1 class="text-2xl sm:text-3xl font-bold tracking-tight mt-0.5" style="color: #2d5743;">
+                        Nuevo Cajón de Despalillo
+                    </h1>
                 </div>
+
                 <a href="{{ route('destemming_drawers.index') }}"
-                   class="text-sm font-semibold hover:underline transition"
-                   style="color: #284B39;">
-                    ← Volver
+                   class="text-sm font-semibold inline-flex items-center gap-1.5 hover:underline self-start sm:self-auto"
+                   style="color: #2d5743;">
+                    <span>←</span>
+                    <span>Volver</span>
                 </a>
             </div>
 
-            @if ($errors->any())
-                <div class="rounded-2xl border p-4 text-sm"
-                     style="background-color: #FCF8EC; border-color: #B91C1C; color: #991B1B;">
-                    <p class="font-bold mb-1">Revisa los campos del formulario:</p>
-                    <ul class="list-disc list-inside space-y-0.5">
-                        @foreach ($errors->all() as $error)
-                            <li>{{ $error }}</li>
-                        @endforeach
-                    </ul>
-                </div>
-            @endif
+            <form action="{{ route('destemming_drawers.store') }}" method="POST"
+                  class="rounded-3xl border shadow-sm overflow-hidden"
+                  style="background-color: #F6EBCB; border-color: #D4C392;">
+                @csrf
 
-            <div class="overflow-hidden rounded-3xl border shadow-sm"
-                 style="background-color: #F8F0D8; border-color: #DEC994;">
-
-                <div class="px-7 py-4 flex items-center justify-between"
-                     style="background-color: #284B39; color: #F6EBCB;">
-                    <span class="text-xs font-bold uppercase tracking-widest">
-                        REGISTRO DE CAJÓN DE DESPALILLO
+                <div class="px-6 sm:px-8 py-4 border-b flex items-center justify-between"
+                     style="background-color: #2d5743; border-color: #234434;">
+                    <span class="text-xs font-bold uppercase tracking-wider" style="color: #EEDCA6;">
+                        Registro de cajón de tabaco despalillado
                     </span>
-                    <span class="text-xs font-bold uppercase tracking-widest opacity-90">
+                    <span class="text-xs font-medium text-white">
                         DESPANIC S.A.
                     </span>
                 </div>
 
-                <form action="{{ route('destemming_drawers.store') }}" method="POST" novalidate class="p-7 sm:p-8 space-y-6">
-                    @csrf
-
+                <div class="p-6 sm:p-8 space-y-6">
                     <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
                         <div>
-                            <label for="number" class="block text-xs font-bold uppercase tracking-wider mb-2" style="color: #284B39;">
-                                NÚMERO DE CAJÓN (AUTOMÁTICO)
+                            <label for="drawer_number" class="block text-xs font-bold uppercase tracking-wider mb-2" style="color: #2d5743;">
+                                Número de cajón
                             </label>
                             <input type="text"
-                                   name="number"
-                                   id="number"
-                                   value="{{ old('number', $siguienteNumero ?? 'Cajón #01') }}"
-                                   readonly
-                                   class="w-full px-4 py-2.5 text-sm font-bold rounded-xl border cursor-not-allowed focus:outline-none"
-                                   style="background-color: #EEDCA6; border-color: #C59B27; color: #284B39;">
-                            @error('number')
-                                <p class="mt-1.5 text-xs font-semibold" style="color: #B91C1C;">{{ $message }}</p>
+                                   id="drawer_number"
+                                   name="drawer_number"
+                                   value="{{ old('drawer_number', $siguienteNum) }}"
+                                   placeholder="Ej. CAJ-001"
+                                   required
+                                   class="w-full px-4 py-2.5 rounded-xl border text-sm font-semibold focus:outline-none transition"
+                                   style="background-color: #FFFDF7; border-color: #D4C392; color: #2d5743;">
+                            @error('drawer_number')
+                                <p class="text-xs font-semibold mt-1.5" style="color: #8A5A10;">{{ $message }}</p>
                             @enderror
                         </div>
 
                         <div>
-                            <label for="pilon_id" class="block text-xs font-bold uppercase tracking-wider mb-2" style="color: #284B39;">
-                                PILÓN
+                            <label for="pilon_id" class="block text-xs font-bold uppercase tracking-wider mb-2" style="color: #2d5743;">
+                                Pilón de origen
                             </label>
-                            <select name="pilon_id"
-                                    id="pilon_id"
+                            <select id="pilon_id"
+                                    name="pilon_id"
                                     required
-                                    class="w-full px-4 py-2.5 text-sm rounded-xl border focus:outline-none transition"
-                                    style="background-color: #FFFFFF; border-color: #DEC994; color: #181A18;">
+                                    class="w-full px-4 py-2.5 rounded-xl border text-sm focus:outline-none transition"
+                                    style="background-color: #FFFDF7; border-color: #D4C392; color: #2d5743;">
                                 <option value="">Selecciona un pilón...</option>
-                                @foreach ($pilons as $pilon)
-                                    <option value="{{ $pilon->id }}" {{ old('pilon_id') == $pilon->id ? 'selected' : '' }}>
-                                        {{ $pilon->number ?? ('Pilón #' . $pilon->id) }}
+                                @foreach ($pilonsList as $pilon)
+                                    <option value="{{ $pilon->id }}" @selected(old('pilon_id') == $pilon->id)>
+                                        {{ $pilon->number }} · {{ $pilon->status }}
                                     </option>
                                 @endforeach
                             </select>
                             @error('pilon_id')
-                                <p class="mt-1.5 text-xs font-semibold" style="color: #B91C1C;">{{ $message }}</p>
+                                <p class="text-xs font-semibold mt-1.5" style="color: #8A5A10;">{{ $message }}</p>
                             @enderror
                         </div>
 
                         <div>
-                            <label for="tobacco_classes_id" class="block text-xs font-bold uppercase tracking-wider mb-2" style="color: #284B39;">
-                                CLASE DE TABACO
+                            <label for="tobacco_classes_id" class="block text-xs font-bold uppercase tracking-wider mb-2" style="color: #2d5743;">
+                                Clase de tabaco
                             </label>
-                            <select name="tobacco_classes_id"
-                                    id="tobacco_classes_id"
+                            <select id="tobacco_classes_id"
+                                    name="tobacco_classes_id"
                                     required
-                                    class="w-full px-4 py-2.5 text-sm rounded-xl border focus:outline-none transition"
-                                    style="background-color: #FFFFFF; border-color: #DEC994; color: #181A18;">
-                                <option value="">Selecciona una clase...</option>
-                                @foreach ($tobacco_classes as $clase)
-                                    <option value="{{ $clase->id }}" {{ old('tobacco_classes_id') == $clase->id ? 'selected' : '' }}>
-                                        {{ $clase->name ?? $clase->class_name ?? $clase->code ?? ('Clase #' . $clase->id) }}
+                                    class="w-full px-4 py-2.5 rounded-xl border text-sm focus:outline-none transition"
+                                    style="background-color: #FFFDF7; border-color: #D4C392; color: #2d5743;">
+                                <option value="">Selecciona una clase de tabaco...</option>
+                                @foreach ($clasesList as $clase)
+                                    <option value="{{ $clase->id }}" @selected(old('tobacco_classes_id') == $clase->id)>
+                                        {{ $clase->name ?? $clase->nombre ?? $clase->description }}
                                     </option>
                                 @endforeach
                             </select>
                             @error('tobacco_classes_id')
-                                <p class="mt-1.5 text-xs font-semibold" style="color: #B91C1C;">{{ $message }}</p>
+                                <p class="text-xs font-semibold mt-1.5" style="color: #8A5A10;">{{ $message }}</p>
                             @enderror
                         </div>
 
                         <div>
-                            <label for="pounds_tripe" class="block text-xs font-bold uppercase tracking-wider mb-2" style="color: #284B39;">
-                                LIBRAS DE TRIPA
+                            <label for="pounds_tripe" class="block text-xs font-bold uppercase tracking-wider mb-2" style="color: #2d5743;">
+                                Libras de tripa (Lbs)
                             </label>
-                            <div class="relative">
+                            <div class="relative flex items-center">
                                 <input type="number"
                                        step="0.01"
-                                       name="pounds_tripe"
+                                       min="0.1"
                                        id="pounds_tripe"
+                                       name="pounds_tripe"
                                        value="{{ old('pounds_tripe') }}"
-                                       required
                                        placeholder="0.00"
-                                       class="w-full px-4 py-2.5 pr-12 text-sm rounded-xl border focus:outline-none transition"
-                                       style="background-color: #FFFFFF; border-color: #DEC994; color: #181A18;">
-                                <span class="absolute inset-y-0 right-4 flex items-center text-xs font-bold" style="color: #8A7430;">
-                                    lbs
-                                </span>
+                                       required
+                                       class="w-full px-4 py-2.5 pr-12 rounded-xl border text-sm font-semibold focus:outline-none transition"
+                                       style="background-color: #FFFDF7; border-color: #D4C392; color: #2d5743;">
+                                <span class="absolute right-4 text-xs font-bold" style="color: #8A7430;">lb</span>
                             </div>
                             @error('pounds_tripe')
-                                <p class="mt-1.5 text-xs font-semibold" style="color: #B91C1C;">{{ $message }}</p>
-                            @enderror
-                        </div>
-
-                        <div class="md:col-span-2">
-                            <label for="collection_date" class="block text-xs font-bold uppercase tracking-wider mb-2" style="color: #284B39;">
-                                FECHA DE RECOLECCIÓN
-                            </label>
-                            <input type="date"
-                                   name="collection_date"
-                                   id="collection_date"
-                                   value="{{ old('collection_date', now()->format('Y-m-d')) }}"
-                                   required
-                                   class="w-full px-4 py-2.5 text-sm rounded-xl border focus:outline-none transition"
-                                   style="background-color: #FFFFFF; border-color: #DEC994; color: #181A18;">
-                            @error('collection_date')
-                                <p class="mt-1.5 text-xs font-semibold" style="color: #B91C1C;">{{ $message }}</p>
+                                <p class="text-xs font-semibold mt-1.5" style="color: #8A5A10;">{{ $message }}</p>
                             @enderror
                         </div>
                     </div>
 
-                    <div class="pt-5 border-t flex items-center justify-end gap-3" style="border-color: #DEC994;">
+                    <div>
+                        <label for="collection_date" class="block text-xs font-bold uppercase tracking-wider mb-2" style="color: #2d5743;">
+                            Fecha de recolección
+                        </label>
+                        <input type="date"
+                               id="collection_date"
+                               name="collection_date"
+                               value="{{ old('collection_date', date('Y-m-d')) }}"
+                               required
+                               class="w-full px-4 py-2.5 rounded-xl border text-sm focus:outline-none transition"
+                               style="background-color: #FFFDF7; border-color: #D4C392; color: #2d5743;">
+                        @error('collection_date')
+                            <p class="text-xs font-semibold mt-1.5" style="color: #8A5A10;">{{ $message }}</p>
+                        @enderror
+                    </div>
+
+                    <div class="pt-5 border-t flex items-center justify-end gap-3" style="border-color: #D4C392;">
                         <a href="{{ route('destemming_drawers.index') }}"
-                           class="px-5 py-2.5 rounded-xl text-sm font-semibold border transition hover:opacity-90"
-                           style="background-color: #EEDCA6; border-color: #C59B27; color: #284B39;">
+                           class="px-5 py-2.5 rounded-xl border text-sm font-semibold transition hover:bg-[#EEDCA6]"
+                           style="background-color: #EEDCA6; border-color: #C59B27; color: #2d5743;">
                             Cancelar
                         </a>
+
                         <button type="submit"
-                                class="px-6 py-2.5 rounded-xl text-sm font-semibold transition hover:opacity-95 shadow-sm focus:outline-none"
-                                style="background-color: #284B39; color: #FCF8EC;">
+                                class="px-6 py-2.5 rounded-xl text-sm font-bold transition hover:opacity-95 shadow-sm"
+                                style="background-color: #2d5743; color: #F6EBCB;">
                             Guardar
                         </button>
                     </div>
-                </form>
-            </div>
+                </div>
+            </form>
 
         </div>
     </div>
 </x-app-layout>
-

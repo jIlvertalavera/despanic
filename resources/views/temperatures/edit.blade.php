@@ -1,88 +1,130 @@
 <x-app-layout>
-    <x-slot name="header">
-        <div class="flex items-center justify-between">
-            <h2 class="font-semibold text-2xl text-gray-800 leading-tight tracking-tight">
-                {{ __('Editar Temperatura') }}
-            </h2>
-            <a href="{{ route('temperatures.index') }}" class="text-sm text-gray-500 hover:text-indigo-600 transition-colors font-medium">
-                &larr; Volver a la lista
-            </a>
-        </div>
-    </x-slot>
+    @php
+        $registro   = $temperature ?? $item ?? $record ?? null;
+        $pilonsList = $pilons ?? collect();
 
-    <div class="py-12">
-        <div class="max-w-2xl mx-auto sm:px-6 lg:px-8">
-            <div class="bg-white overflow-hidden shadow-xl sm:rounded-2xl border border-gray-100 p-8">
-                
-                <form action="{{ route('temperatures.update', $temperature->id) }}" method="POST" id="form-edit-{{ $temperature->id }}" onsubmit="confirmarActualizacion(event, {{ $temperature->id }})" novalidate>
-                    @csrf
-                    @method('PUT')
-                    
-                    <div class="mb-6">
-                        <label for="pilon_id" class="block text-sm font-medium text-gray-700 mb-2">Pilón</label>
-                        <select id="pilon_id" name="pilon_id" class="w-full rounded-xl border-gray-300 focus:border-indigo-500 focus:ring focus:ring-indigo-500 focus:ring-opacity-20 shadow-sm transition-colors">
-                            <option value="">-- Seleccione un Pilón --</option>
-                            @foreach($pilons as $pilon)
-                                <option value="{{ $pilon->id }}" {{ old('pilon_id', $temperature->pilon_id) == $pilon->id ? 'selected' : '' }}>
-                                    {{ $pilon->number ?? ('Pilón #' . $pilon->id) }}
+        $fechaHoraValor = old('date_time');
+        if (!$fechaHoraValor && !empty($registro?->date_time)) {
+            try {
+                $fechaHoraValor = \Carbon\Carbon::parse($registro->date_time)->format('Y-m-d\TH:i');
+            } catch (\Throwable $e) {
+                $fechaHoraValor = $registro->date_time;
+            }
+        }
+    @endphp
+
+    <div class="py-8 px-6 sm:px-8 min-h-screen" style="background-color: #EDE0B8;">
+        <div class="max-w-3xl mx-auto space-y-6">
+
+            <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+                <div>
+                    <p class="text-xs font-bold uppercase tracking-widest" style="color: #C59B27;">
+                        Área 02 · Pilones y Fermentación
+                    </p>
+                    <h1 class="text-2xl sm:text-3xl font-bold tracking-tight mt-0.5" style="color: #2d5743;">
+                        Editar Temperatura
+                    </h1>
+                </div>
+
+                <a href="{{ route('temperatures.index') }}"
+                   class="text-sm font-semibold inline-flex items-center gap-1.5 hover:underline self-start sm:self-auto"
+                   style="color: #2d5743;">
+                    <span>←</span>
+                    <span>Volver</span>
+                </a>
+            </div>
+
+            <form action="{{ route('temperatures.update', $registro->id) }}" method="POST"
+                  class="rounded-3xl border shadow-sm overflow-hidden"
+                  style="background-color: #F6EBCB; border-color: #D4C392;">
+                @csrf
+                @method('PUT')
+
+                <div class="px-6 sm:px-8 py-4 border-b flex items-center justify-between"
+                     style="background-color: #2d5743; border-color: #234434;">
+                    <span class="text-xs font-bold uppercase tracking-wider" style="color: #EEDCA6;">
+                        Actualización de lectura · #{{ $registro->id }}
+                    </span>
+                    <span class="text-xs font-medium text-white">
+                        DESPANIC S.A.
+                    </span>
+                </div>
+
+                <div class="p-6 sm:p-8 space-y-5">
+                    <div>
+                        <label for="pilon_id" class="block text-xs font-bold uppercase tracking-wider mb-2" style="color: #2d5743;">
+                            Pilón monitoreado
+                        </label>
+                        <select id="pilon_id"
+                                name="pilon_id"
+                                required
+                                class="w-full px-4 py-2.5 rounded-xl border text-sm focus:outline-none transition"
+                                style="background-color: #FFFDF7; border-color: #D4C392; color: #2d5743;">
+                            @foreach ($pilonsList as $pilon)
+                                <option value="{{ $pilon->id }}" @selected(old('pilon_id', $registro->pilon_id) == $pilon->id)>
+                                    {{ $pilon->number }} · {{ $pilon->status }} · {{ number_format((float) $pilon->weight, 2) }} lbs
                                 </option>
                             @endforeach
                         </select>
                         @error('pilon_id')
-                            <p class="mt-2 text-sm text-red-600">{{ $message }}</p>
+                            <p class="text-xs font-semibold mt-1.5" style="color: #8A5A10;">{{ $message }}</p>
                         @enderror
                     </div>
 
-                    <div class="mb-6">
-                        <label for="date_time" class="block text-sm font-medium text-gray-700 mb-2">Fecha y Hora de Medición</label>
-                        <input type="datetime-local" id="date_time" name="date_time" value="{{ old('date_time', $temperature->date_time ? \Carbon\Carbon::parse($temperature->date_time)->format('Y-m-d\TH:i') : '') }}" class="w-full rounded-xl border-gray-300 focus:border-indigo-500 focus:ring focus:ring-indigo-500 focus:ring-opacity-20 shadow-sm transition-colors">
+                    <div>
+                        <label for="date_time" class="block text-xs font-bold uppercase tracking-wider mb-2" style="color: #2d5743;">
+                            Fecha y hora de lectura
+                        </label>
+                        <input type="datetime-local"
+                               id="date_time"
+                               name="date_time"
+                               value="{{ $fechaHoraValor }}"
+                               required
+                               class="w-full px-4 py-2.5 rounded-xl border text-sm focus:outline-none transition"
+                               style="background-color: #FFFDF7; border-color: #D4C392; color: #2d5743;">
                         @error('date_time')
-                            <p class="mt-2 text-sm text-red-600">{{ $message }}</p>
+                            <p class="text-xs font-semibold mt-1.5" style="color: #8A5A10;">{{ $message }}</p>
                         @enderror
                     </div>
 
-                    <div class="mb-6">
-                        <label for="temperature_fahrenheit" class="block text-sm font-medium text-gray-700 mb-2">Temperatura (°F)</label>
-                        <input type="number" step="0.01" id="temperature_fahrenheit" name="temperature_fahrenheit" value="{{ old('temperature_fahrenheit', $temperature->temperature_fahrenheit) }}" class="w-full rounded-xl border-gray-300 focus:border-indigo-500 focus:ring focus:ring-indigo-500 focus:ring-opacity-20 shadow-sm transition-colors">
+                    <div>
+                        <label for="temperature_fahrenheit" class="block text-xs font-bold uppercase tracking-wider mb-2" style="color: #2d5743;">
+                            Temperatura registrada (°F)
+                        </label>
+                        <div class="relative flex items-center">
+                            <input type="number"
+                                   step="0.1"
+                                   min="0"
+                                   max="250"
+                                   id="temperature_fahrenheit"
+                                   name="temperature_fahrenheit"
+                                   value="{{ old('temperature_fahrenheit', $registro->temperature_fahrenheit ?? 0) }}"
+                                   required
+                                   class="w-full px-4 py-2.5 pr-12 rounded-xl border text-sm font-semibold focus:outline-none transition"
+                                   style="background-color: #FFFDF7; border-color: #D4C392; color: #2d5743;">
+                            <span class="absolute right-4 text-xs font-bold" style="color: #8A7430;">°F</span>
+                        </div>
                         @error('temperature_fahrenheit')
-                            <p class="mt-2 text-sm text-red-600">{{ $message }}</p>
+                            <p class="text-xs font-semibold mt-1.5" style="color: #8A5A10;">{{ $message }}</p>
                         @enderror
                     </div>
 
-                    <div class="flex items-center justify-end gap-4 mt-8 pt-6 border-t border-gray-100">
-                        <a href="{{ route('temperatures.index') }}" class="inline-flex items-center px-4 py-2 bg-white border border-gray-300 rounded-xl font-semibold text-xs text-gray-700 uppercase tracking-widest shadow-sm hover:bg-gray-50 transition ease-in-out duration-150">
+                    <div class="pt-5 border-t flex flex-wrap items-center justify-end gap-3" style="border-color: #D4C392;">
+                        <a href="{{ route('temperatures.index') }}"
+                           class="px-5 py-2.5 rounded-xl border text-xs font-bold uppercase tracking-wider transition hover:bg-[#EEDCA6]"
+                           style="background-color: #EEDCA6; border-color: #C59B27; color: #2d5743;">
                             Cancelar
                         </a>
-                        <button type="submit" class="inline-flex items-center px-4 py-2 bg-indigo-600 border border-transparent rounded-xl font-semibold text-xs text-white uppercase tracking-widest hover:bg-indigo-700 focus:bg-indigo-700 active:bg-indigo-900 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:ring-offset-2 transition ease-in-out duration-150 shadow-lg shadow-indigo-500/30">
-                            Actualizar Registro
+
+                        <button type="submit"
+                                class="px-6 py-2.5 rounded-xl text-xs font-bold uppercase tracking-wider transition hover:opacity-95 shadow-sm"
+                                style="background-color: #2d5743; color: #F6EBCB;">
+                            Actualizar lectura
                         </button>
                     </div>
-                </form>
+                </div>
+            </form>
 
-            </div>
         </div>
     </div>
-
-    <script>
-        function confirmarActualizacion(event, id) {
-            event.preventDefault(); 
-            Swal.fire({
-                title: '¿Guardar los cambios?',
-                text: "Se actualizará el registro de temperatura.",
-                icon: 'question',
-                showCancelButton: true,
-                confirmButtonColor: '#4f46e5',
-                cancelButtonColor: '#64748b',
-                confirmButtonText: 'Sí, actualizar',
-                cancelButtonText: 'Cancelar',
-                background: '#1e293b',
-                color: '#ffffff',
-                customClass: { popup: 'rounded-2xl border border-gray-700' }
-            }).then((result) => {
-                if (result.isConfirmed) {
-                    document.getElementById('form-edit-' + id).submit(); 
-                }
-            })
-        }
-    </script>
 </x-app-layout>

@@ -1,110 +1,185 @@
 <x-app-layout>
-    <x-slot name="header">
-        <div class="flex items-center justify-between">
-            <h2 class="font-semibold text-2xl text-gray-800 leading-tight tracking-tight">
-                {{ __('Editar Recepción de Secado') }}
-            </h2>
-            <a href="{{ route('drying_receptions.index') }}" class="text-sm text-gray-500 hover:text-indigo-600 transition-colors font-medium">
-                &larr; Volver a la lista
-            </a>
-        </div>
-    </x-slot>
+    @php
+        $registro    = $drying_reception ?? $dryingReception ?? $reception ?? $item ?? $record ?? null;
+        $cierresList = $destemming_closures ?? $destemming_clousures ?? $destemmingClosures ?? $closures ?? collect();
 
-    <div class="py-12">
-        <div class="max-w-2xl mx-auto sm:px-6 lg:px-8">
-            <div class="bg-white overflow-hidden shadow-xl sm:rounded-2xl border border-gray-100 p-8">
-                
-                <form action="{{ route('drying_receptions.update', $drying_reception->id) }}" method="POST" id="form-edit-{{ $drying_reception->id }}" onsubmit="confirmarActualizacion(event, {{ $drying_reception->id }})" novalidate>
+        $fechaValor = old('date_income');
+        if (!$fechaValor && !empty($registro?->date_income)) {
+            try {
+                $fechaValor = \Carbon\Carbon::parse($registro->date_income)->format('Y-m-d');
+            } catch (\Throwable $e) {
+                $fechaValor = $registro->date_income;
+            }
+        }
+
+        $estadoActual   = old('status', $registro?->status ?? 'En Proceso');
+        $opcionesEstado = ['En Proceso', 'En Horno', 'Finalizado'];
+        if ($estadoActual && !in_array($estadoActual, $opcionesEstado, true)) {
+            array_unshift($opcionesEstado, $estadoActual);
+        }
+    @endphp
+
+    <div class="py-8 px-6 sm:px-8 min-h-screen" style="background-color: #EDE0B8;">
+        <div class="max-w-3xl mx-auto space-y-6">
+
+            <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+                <div>
+                    <p class="text-xs font-bold uppercase tracking-widest" style="color: #C59B27;">
+                        Área 04 · Proceso de Secadero
+                    </p>
+                    <h1 class="text-2xl sm:text-3xl font-bold tracking-tight mt-0.5" style="color: #2d5743;">
+                        Editar Recepción de Secadero
+                    </h1>
+                </div>
+
+                <a href="{{ route('drying_receptions.index') }}"
+                   class="text-sm font-semibold inline-flex items-center gap-1.5 hover:underline self-start sm:self-auto"
+                   style="color: #2d5743;">
+                    <span>←</span>
+                    <span>Volver</span>
+                </a>
+            </div>
+
+            @if (!empty($registro?->id))
+                <form action="{{ route('drying_receptions.update', $registro->id) }}" method="POST"
+                      class="rounded-3xl border shadow-sm overflow-hidden"
+                      style="background-color: #F6EBCB; border-color: #D4C392;">
                     @csrf
                     @method('PUT')
-                    
-                    <div class="mb-6">
-                        <label for="destemming_clousure_id" class="block text-sm font-medium text-gray-700 mb-2">Cierre de Despalillo</label>
-                        <select id="destemming_clousure_id" name="destemming_clousure_id" class="w-full rounded-xl border-gray-300 focus:border-indigo-500 focus:ring focus:ring-indigo-500 focus:ring-opacity-20 shadow-sm transition-colors">
-                            <option value="">-- Seleccione un Cierre --</option>
-                            @foreach($destemming_clousures as $clousure)
-                                <option value="{{ $clousure->id }}" {{ old('destemming_clousure_id', $drying_reception->destemming_clousure_id) == $clousure->id ? 'selected' : '' }}>
-                                    Cierre #{{ $clousure->id }} - Pilón: {{ $clousure->pilon->number ?? $clousure->pilon_id }}
-                                </option>
-                            @endforeach
-                        </select>
-                        @error('destemming_clousure_id')
-                            <p class="mt-2 text-sm text-red-600">{{ $message }}</p>
-                        @enderror
+
+                    <div class="px-6 sm:px-8 py-4 border-b flex items-center justify-between"
+                         style="background-color: #2d5743; border-color: #234434;">
+                        <span class="text-xs font-bold uppercase tracking-wider" style="color: #EEDCA6;">
+                            Actualización de recepción · #{{ $registro->id }}
+                        </span>
+                        <span class="text-xs font-medium text-white">
+                            DESPANIC S.A.
+                        </span>
                     </div>
 
-                    <div class="mb-6">
-                        <label for="date_income" class="block text-sm font-medium text-gray-700 mb-2">Fecha de Ingreso</label>
-                        <input type="date" id="date_income" name="date_income" value="{{ old('date_income', $drying_reception->date_income ? \Carbon\Carbon::parse($drying_reception->date_income)->format('Y-m-d') : '') }}" class="w-full rounded-xl border-gray-300 focus:border-indigo-500 focus:ring focus:ring-indigo-500 focus:ring-opacity-20 shadow-sm transition-colors">
-                        @error('date_income')
-                            <p class="mt-2 text-sm text-red-600">{{ $message }}</p>
-                        @enderror
-                    </div>
-
-                    <div class="grid grid-cols-1 md:grid-cols-2 gap-6 mb-6">
+                    <div class="p-6 sm:p-8 space-y-5">
                         <div>
-                            <label for="weigth_gold" class="block text-sm font-medium text-gray-700 mb-2">Peso Oro (Lbs)</label>
-                            <input type="number" step="0.01" id="weigth_gold" name="weigth_gold" value="{{ old('weigth_gold', $drying_reception->weigth_gold) }}" class="w-full rounded-xl border-gray-300 focus:border-indigo-500 focus:ring focus:ring-indigo-500 focus:ring-opacity-20 shadow-sm transition-colors">
-                            @error('weigth_gold')
-                                <p class="mt-2 text-sm text-red-600">{{ $message }}</p>
+                            <label for="destemming_clousure_id" class="block text-xs font-bold uppercase tracking-wider mb-2" style="color: #2d5743;">
+                                Cierre de despalillo base
+                            </label>
+                            <select id="destemming_clousure_id"
+                                    name="destemming_clousure_id"
+                                    required
+                                    class="w-full px-4 py-2.5 rounded-xl border text-sm focus:outline-none transition"
+                                    style="background-color: #FFFDF7; border-color: #D4C392; color: #2d5743;">
+                                @foreach ($cierresList as $cierre)
+                                    @php
+                                        $pilonLabel = $cierre->pilon?->number ?? ('Pilón #' . $cierre->pilon_id);
+                                    @endphp
+                                    <option value="{{ $cierre->id }}" @selected(old('destemming_clousure_id', $registro->destemming_clousure_id) == $cierre->id)>
+                                        Cierre #{{ str_pad((string) $cierre->id, 3, '0', STR_PAD_LEFT) }}
+                                        · {{ $pilonLabel }}
+                                        · Gold {{ number_format((float) ($cierre->peso_gold ?? 0), 2) }} lbs
+                                    </option>
+                                @endforeach
+                            </select>
+                            @error('destemming_clousure_id')
+                                <p class="text-xs font-semibold mt-1.5" style="color: #8A5A10;">{{ $message }}</p>
                             @enderror
                         </div>
 
                         <div>
-                            <label for="weight_damp" class="block text-sm font-medium text-gray-700 mb-2">Peso Húmedo (Lbs)</label>
-                            <input type="number" step="0.01" id="weight_damp" name="weight_damp" value="{{ old('weight_damp', $drying_reception->weight_damp) }}" class="w-full rounded-xl border-gray-300 focus:border-indigo-500 focus:ring focus:ring-indigo-500 focus:ring-opacity-20 shadow-sm transition-colors">
-                            @error('weight_damp')
-                                <p class="mt-2 text-sm text-red-600">{{ $message }}</p>
+                            <label for="date_income" class="block text-xs font-bold uppercase tracking-wider mb-2" style="color: #2d5743;">
+                                Fecha de ingreso
+                            </label>
+                            <input type="date"
+                                   id="date_income"
+                                   name="date_income"
+                                   value="{{ $fechaValor }}"
+                                   required
+                                   class="w-full px-4 py-2.5 rounded-xl border text-sm focus:outline-none transition"
+                                   style="background-color: #FFFDF7; border-color: #D4C392; color: #2d5743;">
+                            @error('date_income')
+                                <p class="text-xs font-semibold mt-1.5" style="color: #8A5A10;">{{ $message }}</p>
                             @enderror
                         </div>
-                    </div>
 
-                    <div class="mb-6">
-                        <label for="status" class="block text-sm font-medium text-gray-700 mb-2">Estado</label>
-                        <select id="status" name="status" class="w-full rounded-xl border-gray-300 focus:border-indigo-500 focus:ring focus:ring-indigo-500 focus:ring-opacity-20 shadow-sm transition-colors">
-                            <option value="Pendiente" {{ old('status', $drying_reception->status) == 'Pendiente' ? 'selected' : '' }}>Pendiente</option>
-                            <option value="En Proceso" {{ old('status', $drying_reception->status) == 'En Proceso' ? 'selected' : '' }}>En Proceso</option>
-                            <option value="Completado" {{ old('status', $drying_reception->status) == 'Completado' ? 'selected' : '' }}>Completado</option>
-                        </select>
-                        @error('status')
-                            <p class="mt-2 text-sm text-red-600">{{ $message }}</p>
-                        @enderror
-                    </div>
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
+                            <div>
+                                <label for="weigth_gold" class="block text-xs font-bold uppercase tracking-wider mb-2" style="color: #2d5743;">
+                                    Peso Gold (Lbs)
+                                </label>
+                                <div class="relative flex items-center">
+                                    <input type="number"
+                                           step="0.01"
+                                           min="0"
+                                           id="weigth_gold"
+                                           name="weigth_gold"
+                                           value="{{ old('weigth_gold', $registro->weigth_gold ?? 0) }}"
+                                           required
+                                           class="w-full px-4 py-2.5 pr-12 rounded-xl border text-sm font-semibold focus:outline-none transition"
+                                           style="background-color: #FFFDF7; border-color: #D4C392; color: #2d5743;">
+                                    <span class="absolute right-4 text-xs font-bold" style="color: #8A7430;">lb</span>
+                                </div>
+                                @error('weigth_gold')
+                                    <p class="text-xs font-semibold mt-1.5" style="color: #8A5A10;">{{ $message }}</p>
+                                @enderror
+                            </div>
 
-                    <div class="flex items-center justify-end gap-4 mt-8 pt-6 border-t border-gray-100">
-                        <a href="{{ route('drying_receptions.index') }}" class="inline-flex items-center px-4 py-2 bg-white border border-gray-300 rounded-xl font-semibold text-xs text-gray-700 uppercase tracking-widest shadow-sm hover:bg-gray-50 transition ease-in-out duration-150">
-                            Cancelar
-                        </a>
-                        <button type="submit" class="inline-flex items-center px-4 py-2 bg-indigo-600 border border-transparent rounded-xl font-semibold text-xs text-white uppercase tracking-widest hover:bg-indigo-700 focus:bg-indigo-700 active:bg-indigo-900 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:ring-offset-2 transition ease-in-out duration-150 shadow-lg shadow-indigo-500/30">
-                            Actualizar Recepción
-                        </button>
+                            <div>
+                                <label for="weight_damp" class="block text-xs font-bold uppercase tracking-wider mb-2" style="color: #2d5743;">
+                                    Peso Húmedo (Lbs)
+                                </label>
+                                <div class="relative flex items-center">
+                                    <input type="number"
+                                           step="0.01"
+                                           min="0"
+                                           id="weight_damp"
+                                           name="weight_damp"
+                                           value="{{ old('weight_damp', $registro->weight_damp ?? 0) }}"
+                                           required
+                                           class="w-full px-4 py-2.5 pr-12 rounded-xl border text-sm font-semibold focus:outline-none transition"
+                                           style="background-color: #FFFDF7; border-color: #D4C392; color: #2d5743;">
+                                    <span class="absolute right-4 text-xs font-bold" style="color: #8A7430;">lb</span>
+                                </div>
+                                @error('weight_damp')
+                                    <p class="text-xs font-semibold mt-1.5" style="color: #8A5A10;">{{ $message }}</p>
+                                @enderror
+                            </div>
+                        </div>
+
+                        <div>
+                            <label for="status" class="block text-xs font-bold uppercase tracking-wider mb-2" style="color: #2d5743;">
+                                Estado
+                            </label>
+                            <select id="status"
+                                    name="status"
+                                    required
+                                    class="w-full px-4 py-2.5 rounded-xl border text-sm focus:outline-none transition"
+                                    style="background-color: #FFFDF7; border-color: #D4C392; color: #2d5743;">
+                                @foreach ($opcionesEstado as $opcion)
+                                    <option value="{{ $opcion }}" @selected($estadoActual === $opcion)>
+                                        {{ $opcion }}
+                                    </option>
+                                @endforeach
+                            </select>
+                            @error('status')
+                                <p class="text-xs font-semibold mt-1.5" style="color: #8A5A10;">{{ $message }}</p>
+                            @enderror
+                        </div>
+
+                        <div class="pt-5 border-t flex flex-wrap items-center justify-end gap-3" style="border-color: #D4C392;">
+                            <a href="{{ route('drying_receptions.index') }}"
+                               class="px-5 py-2.5 rounded-xl border text-xs font-bold uppercase tracking-wider transition hover:bg-[#EEDCA6]"
+                               style="background-color: #EEDCA6; border-color: #C59B27; color: #2d5743;">
+                                Cancelar
+                            </a>
+
+                            <button type="submit"
+                                    class="px-6 py-2.5 rounded-xl text-xs font-bold uppercase tracking-wider transition hover:opacity-95 shadow-sm"
+                                    style="background-color: #2d5743; color: #F6EBCB;">
+                                Actualizar recepción
+                            </button>
+                        </div>
                     </div>
                 </form>
+            @endif
 
-            </div>
         </div>
     </div>
-
-    <script>
-        function confirmarActualizacion(event, id) {
-            event.preventDefault(); 
-            Swal.fire({
-                title: '¿Guardar los cambios?',
-                text: "Se actualizará la información de la recepción de secado.",
-                icon: 'question',
-                showCancelButton: true,
-                confirmButtonColor: '#4f46e5',
-                cancelButtonColor: '#64748b',
-                confirmButtonText: 'Sí, actualizar',
-                cancelButtonText: 'Cancelar',
-                background: '#1e293b',
-                color: '#ffffff',
-                customClass: { popup: 'rounded-2xl border border-gray-700' }
-            }).then((result) => {
-                if (result.isConfirmed) {
-                    document.getElementById('form-edit-' + id).submit(); 
-                }
-            })
-        }
-    </script>
 </x-app-layout>

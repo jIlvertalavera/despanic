@@ -20,7 +20,7 @@ class LotsReceptionController extends Controller
 
         return view('lots_receptions.index', [
             'lots_receptions' => $lotsReceptions,
-            'lotsReceptions'  => $lotsReceptions,
+            'lots_Receptions'  => $lotsReceptions,
         ]);
     }
 
