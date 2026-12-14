@@ -103,7 +103,6 @@
                         Operaciones
                     </p>
 
-                    {{-- Área 01: Recepción --}}
                     @if ($user && $user->hasAnyRole(['Administrador General', 'Encargado Recepcion']))
                         <div class="space-y-0.5">
                             <div class="flex items-center rounded-md transition {{ $actRecepcion ? 'bg-zinc-800/90 text-white' : 'text-zinc-400 hover:text-zinc-100 hover:bg-zinc-800/50' }}">
@@ -131,7 +130,6 @@
                         </div>
                     @endif
 
-                    {{-- Área 02: Pilones --}}
                     @if ($user && $user->hasAnyRole(['Administrador General', 'Encargado Pilones']))
                         <div class="space-y-0.5">
                             <div class="flex items-center rounded-md transition {{ $actPilones ? 'bg-zinc-800/90 text-white' : 'text-zinc-400 hover:text-zinc-100 hover:bg-zinc-800/50' }}">
@@ -165,7 +163,6 @@
                         </div>
                     @endif
 
-                    {{-- Área 03: Despalillo --}}
                     @if ($user && $user->hasAnyRole(['Administrador General', 'Encargado Despalillo']))
                         <div class="space-y-0.5">
                             <div class="flex items-center rounded-md transition {{ $actDespalillo ? 'bg-zinc-800/90 text-white' : 'text-zinc-400 hover:text-zinc-100 hover:bg-zinc-800/50' }}">
@@ -205,7 +202,6 @@
                         </div>
                     @endif
 
-                    {{-- Área 04: Secadero --}}
                     @if ($user && $user->hasAnyRole(['Administrador General', 'Encargado Secadero']))
                         <div class="space-y-0.5">
                             <div class="flex items-center rounded-md transition {{ $actSecadero ? 'bg-zinc-800/90 text-white' : 'text-zinc-400 hover:text-zinc-100 hover:bg-zinc-800/50' }}">
@@ -242,7 +238,6 @@
                         </div>
                     @endif
 
-                    {{-- Área 05: Pacas --}}
                     @if ($user && $user->hasAnyRole(['Administrador General', 'Encargado Pacas']))
                         <div class="space-y-0.5">
                             <div class="flex items-center rounded-md transition {{ $actPacas ? 'bg-zinc-800/90 text-white' : 'text-zinc-400 hover:text-zinc-100 hover:bg-zinc-800/50' }}">
@@ -353,7 +348,6 @@
                 </div>
             </header>
 
-            {{-- Slot de encabezado para vistas que usan <x-slot name="header"> --}}
             @isset($header)
                 <div class="dp-page-header bg-white border-b border-zinc-200">
                     <div class="max-w-[1400px] mx-auto px-4 sm:px-8 py-4">
@@ -399,11 +393,7 @@
     </script>
 
     @include('layouts.partials.ux-validation')
-    @stack('scripts')
-
-    @include('layouts.partials.ux-validation')
     @include('layouts.partials.delete-modal')
     @stack('scripts')
 </body>
 </html>
-

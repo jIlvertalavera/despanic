@@ -25,396 +25,410 @@ use App\Models\PilonOrigin;
 use App\Models\Temperature;
 use App\Models\TobaccoClass;
 use App\Models\VeinDestemming;
+use Carbon\Carbon;
 use Illuminate\Database\Seeder;
 
 class DespanicDemoSeeder extends Seeder
 {
     public function run(): void
     {
-        $this->command?->info('Sembrando trazabilidad completa de DESPANIC S.A. (22 tablas)...');
+        $this->command?->info('Sembrando trazabilidad completa de DESPANIC S.A. (20+ registros por tabla)...');
 
-        // =====================================================
-        // 1. CATÁLOGO: CLASES DE TABACO
-        // =====================================================
         $clases = collect([
-            ['code' => 'SEC-C98', 'name' => 'Seco Criollo 98',    'type' => 'Seco',   'quality_status' => 'Primera',     'size' => 'Grande'],
-            ['code' => 'VIS-C99', 'name' => 'Viso Corojo 99',     'type' => 'Viso',   'quality_status' => 'Primera',     'size' => 'Mediana'],
-            ['code' => 'LIG-H20', 'name' => 'Ligero Habano 2000', 'type' => 'Ligero', 'quality_status' => 'Exportación', 'size' => 'Grande'],
-            ['code' => 'VOL-JAL', 'name' => 'Volado Jalapa',      'type' => 'Volado', 'quality_status' => 'Segunda',     'size' => 'Mediana'],
-            ['code' => 'CAP-HCL', 'name' => 'Capa Habano Claro',  'type' => 'Capa',   'quality_status' => 'Exportación', 'size' => 'Grande'],
-            ['code' => 'BAN-CON', 'name' => 'Banda Condega',      'type' => 'Banda',  'quality_status' => 'Primera',     'size' => 'Mediana'],
+            ['code' => 'SEC-C98', 'name' => 'Seco Criollo 98',         'type' => 'Seco',   'quality_status' => 'Primera',     'size' => 'Grande'],
+            ['code' => 'VIS-C99', 'name' => 'Viso Corojo 99',          'type' => 'Viso',   'quality_status' => 'Primera',     'size' => 'Mediana'],
+            ['code' => 'LIG-H20', 'name' => 'Ligero Habano 2000',      'type' => 'Ligero', 'quality_status' => 'Exportación', 'size' => 'Grande'],
+            ['code' => 'VOL-JAL', 'name' => 'Volado Jalapa',           'type' => 'Volado', 'quality_status' => 'Segunda',     'size' => 'Mediana'],
+            ['code' => 'CAP-HCL', 'name' => 'Capa Habano Claro',       'type' => 'Capa',   'quality_status' => 'Exportación', 'size' => 'Grande'],
+            ['code' => 'BAN-CON', 'name' => 'Banda Condega',           'type' => 'Banda',  'quality_status' => 'Primera',     'size' => 'Mediana'],
+            ['code' => 'SEC-JAL', 'name' => 'Seco Jalapa Fino',        'type' => 'Seco',   'quality_status' => 'Exportación', 'size' => 'Grande'],
+            ['code' => 'VIS-EST', 'name' => 'Viso Estelí Oscuro',      'type' => 'Viso',   'quality_status' => 'Primera',     'size' => 'Grande'],
+            ['code' => 'LIG-C99', 'name' => 'Ligero Corojo 99',        'type' => 'Ligero', 'quality_status' => 'Exportación', 'size' => 'Mediana'],
+            ['code' => 'CAP-MAD', 'name' => 'Capa Habano Maduro',      'type' => 'Capa',   'quality_status' => 'Exportación', 'size' => 'Grande'],
+            ['code' => 'BAN-OME', 'name' => 'Banda Ometepe',           'type' => 'Banda',  'quality_status' => 'Primera',     'size' => 'Mediana'],
+            ['code' => 'VOL-EST', 'name' => 'Volado Estelí Claro',     'type' => 'Volado', 'quality_status' => 'Segunda',     'size' => 'Mediana'],
+            ['code' => 'SEC-H20', 'name' => 'Seco Habano 2000',        'type' => 'Seco',   'quality_status' => 'Primera',     'size' => 'Grande'],
+            ['code' => 'VIS-CON', 'name' => 'Viso Condega Selecto',    'type' => 'Viso',   'quality_status' => 'Exportación', 'size' => 'Mediana'],
+            ['code' => 'LIG-C98', 'name' => 'Ligero Criollo 98',       'type' => 'Ligero', 'quality_status' => 'Primera',     'size' => 'Grande'],
+            ['code' => 'CAP-C99', 'name' => 'Capa Corojo Rosado',      'type' => 'Capa',   'quality_status' => 'Exportación', 'size' => 'Grande'],
+            ['code' => 'BAN-JAL', 'name' => 'Banda Jalapa Especial',   'type' => 'Banda',  'quality_status' => 'Primera',     'size' => 'Grande'],
+            ['code' => 'VOL-CON', 'name' => 'Volado Condega Suave',    'type' => 'Volado', 'quality_status' => 'Segunda',     'size' => 'Mediana'],
+            ['code' => 'SEC-EST', 'name' => 'Seco Estelí Tradicional', 'type' => 'Seco',   'quality_status' => 'Primera',     'size' => 'Mediana'],
+            ['code' => 'VIS-JAL', 'name' => 'Viso Jalapa Colorado',    'type' => 'Viso',   'quality_status' => 'Exportación', 'size' => 'Grande'],
         ])->map(fn ($row) => TobaccoClass::updateOrCreate(['code' => $row['code']], $row));
 
-        // =====================================================
-        // 2. CATÁLOGO: EMPLEADOS
-        // =====================================================
         collect([
-            ['employee_code' => 'EMP-001', 'full_name' => 'Carlos Antonio Mendoza Ruiz',    'job_position' => 'Supervisor de Recepción', 'state' => 'Activo'],
-            ['employee_code' => 'EMP-002', 'full_name' => 'José Luis Blandón Zeledón',      'job_position' => 'Encargado de Pilones',    'state' => 'Activo'],
-            ['employee_code' => 'EMP-003', 'full_name' => 'María José Castillo Herrera',    'job_position' => 'Operaria de Despalillo',  'state' => 'Activo'],
-            ['employee_code' => 'EMP-004', 'full_name' => 'Karla Patricia Rugama López',    'job_position' => 'Operaria de Secadero',    'state' => 'Activo'],
-            ['employee_code' => 'EMP-005', 'full_name' => 'Erick Fernando Herrera Valdivia','job_position' => 'Empacador de Pacas',      'state' => 'Activo'],
-            ['employee_code' => 'EMP-006', 'full_name' => 'Rosa Amelia Gutiérrez Rivera',   'job_position' => 'Operaria de Despalillo',  'state' => 'Activo'],
+            ['employee_code' => 'EMP-001', 'full_name' => 'Carlos Antonio Mendoza Ruiz',       'job_position' => 'Supervisor de Recepción', 'state' => 'Activo'],
+            ['employee_code' => 'EMP-002', 'full_name' => 'José Luis Blandón Zeledón',         'job_position' => 'Encargado de Pilones',    'state' => 'Activo'],
+            ['employee_code' => 'EMP-003', 'full_name' => 'María José Castillo Herrera',       'job_position' => 'Operaria de Despalillo',  'state' => 'Activo'],
+            ['employee_code' => 'EMP-004', 'full_name' => 'Karla Patricia Rugama López',       'job_position' => 'Operaria de Secadero',    'state' => 'Activo'],
+            ['employee_code' => 'EMP-005', 'full_name' => 'Erick Fernando Herrera Valdivia',   'job_position' => 'Empacador de Pacas',      'state' => 'Activo'],
+            ['employee_code' => 'EMP-006', 'full_name' => 'Rosa Amelia Gutiérrez Rivera',      'job_position' => 'Operaria de Despalillo',  'state' => 'Activo'],
+            ['employee_code' => 'EMP-007', 'full_name' => 'Bayardo José Talavera Olivas',      'job_position' => 'Auxiliar de Recepción',   'state' => 'Activo'],
+            ['employee_code' => 'EMP-008', 'full_name' => 'Marisol del Carmen Mairena Cruz',   'job_position' => 'Operaria de Despalillo',  'state' => 'Activo'],
+            ['employee_code' => 'EMP-009', 'full_name' => 'Óscar Danilo Úbeda Castellón',      'job_position' => 'Operador de Hornos',      'state' => 'Activo'],
+            ['employee_code' => 'EMP-010', 'full_name' => 'Yolanda Esperanza Arauz Gámez',     'job_position' => 'Clasificadora de Hoja',   'state' => 'Activo'],
+            ['employee_code' => 'EMP-011', 'full_name' => 'Maynor Javier Espinoza Centeno',    'job_position' => 'Auxiliar de Pilones',     'state' => 'Activo'],
+            ['employee_code' => 'EMP-012', 'full_name' => 'Scarleth Vanessa Pineda Morales',   'job_position' => 'Operaria de Despalillo',  'state' => 'Activo'],
+            ['employee_code' => 'EMP-013', 'full_name' => 'Lester Ramón Toruño Briones',       'job_position' => 'Empacador de Pacas',      'state' => 'Activo'],
+            ['employee_code' => 'EMP-014', 'full_name' => 'Fátima del Socorro Rayo Laguna',    'job_position' => 'Operaria de Secadero',    'state' => 'Activo'],
+            ['employee_code' => 'EMP-015', 'full_name' => 'Wilmer Antonio Altamirano Siles',   'job_position' => 'Control de Bodega',       'state' => 'Activo'],
+            ['employee_code' => 'EMP-016', 'full_name' => 'Heydi Carolina Benavides Moncada',  'job_position' => 'Operaria de Despalillo',  'state' => 'Activo'],
+            ['employee_code' => 'EMP-017', 'full_name' => 'Denis Alberto Rodríguez Calderón',  'job_position' => 'Operador de Hornos',      'state' => 'Activo'],
+            ['employee_code' => 'EMP-018', 'full_name' => 'Nubia Ester Lanuza González',       'job_position' => 'Clasificadora de Hoja',   'state' => 'Activo'],
+            ['employee_code' => 'EMP-019', 'full_name' => 'Marvin Josué Peralta Picado',       'job_position' => 'Auxiliar de Pilones',     'state' => 'Activo'],
+            ['employee_code' => 'EMP-020', 'full_name' => 'Aracely del Rosario Moreno Ochoa',  'job_position' => 'Control de Calidad',      'state' => 'Activo'],
         ])->each(fn ($row) => Employee::updateOrCreate(['employee_code' => $row['employee_code']], $row));
 
-        // =====================================================
-        // 3. ÁREA 01: RECEPCIÓN DE LOTES Y DETALLES DE CORTE
-        // =====================================================
-        $lotes = collect([
-            [
-                'producer'        => 'Finca La Esperanza',
-                'origin'          => 'Jalapa, Nueva Segovia',
-                'date'            => '2026-11-10',
-                'pounds_received' => 2450.50,
-                'remarks'         => 'Lote seco y uniforme, humedad en rango óptimo (16%).',
-            ],
-            [
-                'producer'        => 'Agrícola San Ramón',
-                'origin'          => 'Estelí',
-                'date'            => '2026-11-15',
-                'pounds_received' => 3180.00,
-                'remarks'         => 'Tabaco Corojo 99 de primer corte sin daños mecánicos.',
-            ],
-            [
-                'producer'        => 'Productora El Paraíso',
-                'origin'          => 'Condega, Estelí',
-                'date'            => '2026-11-20',
-                'pounds_received' => 1920.75,
-                'remarks'         => 'Ingreso en 38 tercios sellados y pesados en báscula 1.',
-            ],
-            [
-                'producer'        => 'Hacienda Santa Rosa',
-                'origin'          => 'Isla de Ometepe, Rivas',
-                'date'            => '2026-11-25',
-                'pounds_received' => 1640.00,
-                'remarks'         => 'Hoja de textura fina seleccionada para capa.',
-            ],
-            [
-                'producer'        => 'Finca Los Pinos',
-                'origin'          => 'Estelí',
-                'date'            => '2026-12-01',
-                'pounds_received' => 2890.25,
-                'remarks'         => 'Ligero Habano 2000 de alta densidad foliar.',
-            ],
-        ])->map(fn ($row) => LotsReception::create($row));
+        $lotesBase = [
+            ['producer' => 'Finca La Esperanza',          'origin' => 'Jalapa, Nueva Segovia',    'pounds' => 2450.50, 'remarks' => 'Lote seco y uniforme, humedad en rango óptimo (16%).'],
+            ['producer' => 'Agrícola San Ramón',          'origin' => 'Estelí',                   'pounds' => 3180.00, 'remarks' => 'Tabaco Corojo 99 de primer corte sin daños mecánicos.'],
+            ['producer' => 'Productora El Paraíso',       'origin' => 'Condega, Estelí',          'pounds' => 1920.75, 'remarks' => 'Ingreso en 38 bolsas selladas y pesadas en báscula 1.'],
+            ['producer' => 'Hacienda Santa Rosa',         'origin' => 'Isla de Ometepe, Rivas',   'pounds' => 1640.00, 'remarks' => 'Hoja de textura fina seleccionada para capa.'],
+            ['producer' => 'Finca Los Pinos',             'origin' => 'Estelí',                   'pounds' => 2890.25, 'remarks' => 'Ligero Habano 2000 de alta densidad foliar.'],
+            ['producer' => 'Finca El Regadío Sur',        'origin' => 'El Regadío, Estelí',       'pounds' => 2310.00, 'remarks' => 'Hoja Criollo 98 con buena elasticidad y color parejo.'],
+            ['producer' => 'Tabacalera Valle de Jalapa',  'origin' => 'Jalapa, Nueva Segovia',    'pounds' => 2740.50, 'remarks' => 'Seco fino en 44 bolsas etiquetadas, humedad medida al 15%.'],
+            ['producer' => 'Finca San Antonio',           'origin' => 'Condega, Estelí',          'pounds' => 2150.00, 'remarks' => 'Viso de corte intermedio con aroma limpio y sin manchas.'],
+            ['producer' => 'Cooperativa Las Mesas',       'origin' => 'Estelí',                   'pounds' => 2560.40, 'remarks' => 'Entrega puntual en 40 bolsas revisadas en recepción.'],
+            ['producer' => 'Finca Monte Verde',           'origin' => 'Pueblo Nuevo, Estelí',     'pounds' => 1890.00, 'remarks' => 'Hoja Habano maduro seleccionada en campo para capa.'],
+            ['producer' => 'Hacienda La Unión',           'origin' => 'Isla de Ometepe, Rivas',   'pounds' => 2045.80, 'remarks' => 'Banda Ometepe de vena delgada y buena combustión.'],
+            ['producer' => 'Finca Santa Lucía',           'origin' => 'San Juan de Limay, Estelí','pounds' => 1780.00, 'remarks' => 'Volado claro limpio, sin presencia de humedad excesiva.'],
+            ['producer' => 'Agrícola El Carmen',          'origin' => 'Jalapa, Nueva Segovia',    'pounds' => 2620.00, 'remarks' => 'Seco Habano 2000 ingresado en 42 bolsas verificadas.'],
+            ['producer' => 'Productora Las Brisas',       'origin' => 'Condega, Estelí',          'pounds' => 2290.60, 'remarks' => 'Viso selecto de buena estructura y curado uniforme.'],
+            ['producer' => 'Finca Miraflor Abajo',        'origin' => 'Estelí',                   'pounds' => 2975.00, 'remarks' => 'Ligero Criollo 98 de último corte con excelente cuerpo.'],
+            ['producer' => 'Finca Buena Vista',           'origin' => 'Jalapa, Nueva Segovia',    'pounds' => 2180.40, 'remarks' => 'Capa Corojo rosado en 36 bolsas con color uniforme.'],
+            ['producer' => 'Agrícola Santa Elena',        'origin' => 'El Regadío, Estelí',       'pounds' => 2495.00, 'remarks' => 'Banda de hoja amplia, sin roturas ni humedad alta.'],
+            ['producer' => 'Finca San Francisco',         'origin' => 'Condega, Estelí',          'pounds' => 1840.50, 'remarks' => 'Volado suave bien curado, recibido en 32 bolsas.'],
+            ['producer' => 'Productora El Rosario',       'origin' => 'Estelí',                   'pounds' => 2685.00, 'remarks' => 'Seco tradicional revisado y pesado en báscula principal.'],
+            ['producer' => 'Hacienda Los Robles',         'origin' => 'Jalapa, Nueva Segovia',    'pounds' => 2540.20, 'remarks' => 'Viso colorado de alta calidad listo para fermentación.'],
+        ];
 
-        collect([
-            ['cut_number' => 'Corte 1', 'pounds' => 1350.50, 'quality' => 'Primera',     'lots_reception_id' => $lotes[0]->id],
-            ['cut_number' => 'Corte 2', 'pounds' => 1100.00, 'quality' => 'Segunda',     'lots_reception_id' => $lotes[0]->id],
-            ['cut_number' => 'Corte 1', 'pounds' => 1980.00, 'quality' => 'Primera',     'lots_reception_id' => $lotes[1]->id],
-            ['cut_number' => 'Corte 3', 'pounds' => 1200.00, 'quality' => 'Exportación', 'lots_reception_id' => $lotes[1]->id],
-            ['cut_number' => 'Corte 2', 'pounds' => 1920.75, 'quality' => 'Primera',     'lots_reception_id' => $lotes[2]->id],
-            ['cut_number' => 'Corte 1', 'pounds' => 1640.00, 'quality' => 'Exportación', 'lots_reception_id' => $lotes[3]->id],
-            ['cut_number' => 'Corte 3', 'pounds' => 2890.25, 'quality' => 'Primera',     'lots_reception_id' => $lotes[4]->id],
-        ])->each(fn ($row) => LotsDetail::create($row));
+        $hornos = ['Horno #01', 'Horno #02', 'Horno #03'];
+        $horasInicio = ['06:30:00', '07:00:00', '07:30:00', '08:00:00'];
+        $horasFin = ['18:30:00', '19:00:00', '20:30:00', '22:00:00'];
+        $estadosPaca = ['Empacada', 'Lista para Despacho', 'En Bodega'];
+        $porcentajesMerma = [16.0, 17.0, 15.0, 15.5, 16.5, 16.0, 15.2, 16.8, 15.8, 16.2, 15.4, 16.6, 15.5, 16.0, 15.8, 16.1, 15.6, 16.4, 15.3, 16.2];
+        $horasCiclo = [36.0, 40.0, 34.0, 35.0, 38.0, 36.0, 34.0, 39.0, 36.0, 37.0, 35.0, 38.0, 36.0, 37.0, 35.0, 36.0, 38.0, 34.0, 37.0, 36.0];
+        $tempsHorno = [112.5, 115.0, 110.8, 111.4, 114.2, 112.0, 110.5, 114.8, 113.0, 112.6, 111.2, 113.8, 112.4, 113.5, 111.8, 112.2, 114.0, 110.9, 113.2, 112.8];
+        $bolsasPrep = [24, 30, 20, 22, 28, 25, 29, 23, 27, 21, 24, 19, 28, 25, 31, 24, 26, 21, 29, 27];
+        $librasEntradaPrep = [980.00, 1200.00, 840.50, 890.00, 1140.00, 1020.00, 1180.00, 940.00, 1100.00, 860.00, 960.00, 790.00, 1120.00, 1010.00, 1240.00, 950.00, 1060.00, 820.00, 1150.00, 1080.00];
+        $pesosNetosPaca = [102.00, 105.80, 100.00, 104.50, 103.20, 101.50, 106.40, 102.80, 104.00, 101.20, 103.60, 100.50, 105.20, 102.40, 104.80, 101.80, 103.40, 100.90, 105.00, 102.60];
 
-        // =====================================================
-        // 4. ÁREA 02: PILONES, ORÍGENES, TEMPERATURAS Y EVENTOS
-        // =====================================================
-        $pilones = collect([
-            ['number' => 'PIL-2026-01', 'weight' => 2450.50, 'assembly_date' => '2026-11-12', 'status' => 'En Proceso'],
-            ['number' => 'PIL-2026-02', 'weight' => 3180.00, 'assembly_date' => '2026-11-17', 'status' => 'En Proceso'],
-            ['number' => 'PIL-2026-03', 'weight' => 1920.75, 'assembly_date' => '2026-11-22', 'status' => 'Finalizado'],
-            ['number' => 'PIL-2026-04', 'weight' => 1640.00, 'assembly_date' => '2026-11-27', 'status' => 'En Proceso'],
-            ['number' => 'PIL-2026-05', 'weight' => 2890.25, 'assembly_date' => '2026-12-02', 'status' => 'En Proceso'],
-        ])->map(fn ($row) => Pilon::updateOrCreate(['number' => $row['number']], $row));
+        $drawerSeq = 1;
+        $fechaBase = Carbon::create(2026, 9, 24);
 
-        collect([
-            ['pounds_contributed' => 2450.50, 'lots_reception_id' => $lotes[0]->id, 'pilon_id' => $pilones[0]->id],
-            ['pounds_contributed' => 3180.00, 'lots_reception_id' => $lotes[1]->id, 'pilon_id' => $pilones[1]->id],
-            ['pounds_contributed' => 1920.75, 'lots_reception_id' => $lotes[2]->id, 'pilon_id' => $pilones[2]->id],
-            ['pounds_contributed' => 1640.00, 'lots_reception_id' => $lotes[3]->id, 'pilon_id' => $pilones[3]->id],
-            ['pounds_contributed' => 2890.25, 'lots_reception_id' => $lotes[4]->id, 'pilon_id' => $pilones[4]->id],
-        ])->each(fn ($row) => PilonOrigin::create($row));
+        foreach ($lotesBase as $i => $item) {
+            $fechaLote = $fechaBase->copy()->addDays($i * 3);
+            $clase = $clases[$i];
 
-        collect([
-            ['date_time' => '2026-12-01 08:00:00', 'temperature_fahrenheit' => 118.40, 'pilon_id' => $pilones[0]->id],
-            ['date_time' => '2026-12-05 08:00:00', 'temperature_fahrenheit' => 124.80, 'pilon_id' => $pilones[0]->id],
-            ['date_time' => '2026-12-04 09:30:00', 'temperature_fahrenheit' => 133.50, 'pilon_id' => $pilones[1]->id],
-            ['date_time' => '2026-12-03 14:00:00', 'temperature_fahrenheit' => 109.20, 'pilon_id' => $pilones[2]->id],
-            ['date_time' => '2026-12-05 15:15:00', 'temperature_fahrenheit' => 116.00, 'pilon_id' => $pilones[3]->id],
-            ['date_time' => '2026-12-06 08:30:00', 'temperature_fahrenheit' => 121.60, 'pilon_id' => $pilones[4]->id],
-        ])->each(fn ($row) => Temperature::create($row));
+            $lote = LotsReception::create([
+                'producer'        => $item['producer'],
+                'origin'          => $item['origin'],
+                'date'            => $fechaLote->format('Y-m-d'),
+                'pounds_received' => $item['pounds'],
+                'remarks'         => $item['remarks'],
+            ]);
 
-        collect([
-            ['type' => 'Primer Viraje',          'date' => '2026-11-22', 'observations' => 'Volteo completo y humectación ligera en bordes.',          'pilon_id' => $pilones[0]->id],
-            ['type' => 'Viraje por Temperatura', 'date' => '2026-12-04', 'observations' => 'Aireación de núcleo al superar 132 °F.',                   'pilon_id' => $pilones[1]->id],
-            ['type' => 'Cierre de Fermentación', 'date' => '2026-12-03', 'observations' => 'Aprobado por control de calidad para traslado a despalillo.','pilon_id' => $pilones[2]->id],
-            ['type' => 'Revisión de Humedad',    'date' => '2026-12-05', 'observations' => 'Humedad ambiental y de hoja dentro de rango estándar.',    'pilon_id' => $pilones[3]->id],
-        ])->each(fn ($row) => Event::create($row));
+            if ($i % 2 === 0) {
+                $corte1 = round($item['pounds'] * 0.58, 2);
+                $corte2 = round($item['pounds'] - $corte1, 2);
 
-        // =====================================================
-        // 5. ÁREA 03: DESPALILLO
-        // =====================================================
-        $preparaciones = collect([
-            ['wet_date' => '2026-11-26', 'bag_quantity' => 24, 'pound_entry' => 980.00,  'pilon_id' => $pilones[0]->id],
-            ['wet_date' => '2026-11-29', 'bag_quantity' => 30, 'pound_entry' => 1200.00, 'pilon_id' => $pilones[1]->id],
-            ['wet_date' => '2026-12-02', 'bag_quantity' => 20, 'pound_entry' => 840.50,  'pilon_id' => $pilones[2]->id],
-        ])->map(fn ($row) => DestemmingPreparation::create($row));
+                LotsDetail::create([
+                    'cut_number'        => 'Corte 1',
+                    'pounds'            => $corte1,
+                    'quality'           => $clase->quality_status,
+                    'lots_reception_id' => $lote->id,
+                ]);
+                LotsDetail::create([
+                    'cut_number'        => 'Corte 2',
+                    'pounds'            => $corte2,
+                    'quality'           => $clase->quality_status === 'Segunda' ? 'Segunda' : 'Primera',
+                    'lots_reception_id' => $lote->id,
+                ]);
+            } else {
+                LotsDetail::create([
+                    'cut_number'        => $i % 3 === 0 ? 'Corte 3' : 'Corte 1',
+                    'pounds'            => $item['pounds'],
+                    'quality'           => $clase->quality_status,
+                    'lots_reception_id' => $lote->id,
+                ]);
+            }
 
-        collect([
-            ['amount_bags' => 10, 'total_pounds' => 210.50, 'date_weighing' => '2026-11-27', 'vein_destemming' => 'Vena limpia Seco Criollo 98 — Turno mañana', 'pilon_id' => $pilones[0]->id],
-            ['amount_bags' => 13, 'total_pounds' => 268.00, 'date_weighing' => '2026-11-30', 'vein_destemming' => 'Vena Viso Corojo 99 — Línea 2',              'pilon_id' => $pilones[1]->id],
-            ['amount_bags' => 9,  'total_pounds' => 182.40, 'date_weighing' => '2026-12-03', 'vein_destemming' => 'Vena gruesa Ligero Habano 2000',             'pilon_id' => $pilones[2]->id],
-        ])->each(fn ($row) => VeinDestemming::create($row));
+            $fechaArmado = $fechaLote->copy()->addDays(2);
+            $codigoPilon = 'PIL-2026-' . str_pad($i + 1, 2, '0', STR_PAD_LEFT);
+            $estadoPilon = $i < 15 ? 'Finalizado' : 'En Proceso';
 
-        $entregas = collect([
-            ['delivery_date' => '2026-11-27', 'bags_delivered' => 24, 'destemming_preparation_id' => $preparaciones[0]->id, 'pilon_id' => $pilones[0]->id],
-            ['delivery_date' => '2026-11-30', 'bags_delivered' => 30, 'destemming_preparation_id' => $preparaciones[1]->id, 'pilon_id' => $pilones[1]->id],
-            ['delivery_date' => '2026-12-03', 'bags_delivered' => 20, 'destemming_preparation_id' => $preparaciones[2]->id, 'pilon_id' => $pilones[2]->id],
-        ])->map(fn ($row) => DestemmingDelivery::create($row));
+            $pilon = Pilon::updateOrCreate(
+                ['number' => $codigoPilon],
+                [
+                    'weight'        => $item['pounds'],
+                    'assembly_date' => $fechaArmado->format('Y-m-d'),
+                    'status'        => $estadoPilon,
+                ]
+            );
 
-        collect([
-            ['detailed_week' => 'Semana 48', 'days' => 2, 'pounds_tripe' => 710.00, 'pounds_sting' => 59.50, 'registration_date' => '2026-11-27', 'destemming_delivery_id' => $entregas[0]->id, 'tobacco_classes_id' => $clases[0]->id],
-            ['detailed_week' => 'Semana 49', 'days' => 2, 'pounds_tripe' => 860.00, 'pounds_sting' => 72.00, 'registration_date' => '2026-11-30', 'destemming_delivery_id' => $entregas[1]->id, 'tobacco_classes_id' => $clases[1]->id],
-            ['detailed_week' => 'Semana 49', 'days' => 1, 'pounds_tripe' => 610.10, 'pounds_sting' => 48.00, 'registration_date' => '2026-12-03', 'destemming_delivery_id' => $entregas[2]->id, 'tobacco_classes_id' => $clases[2]->id],
-        ])->each(fn ($row) => DetailedDestemming::create($row));
+            PilonOrigin::create([
+                'pounds_contributed' => $item['pounds'],
+                'lots_reception_id'  => $lote->id,
+                'pilon_id'           => $pilon->id,
+            ]);
 
-        collect([
-            ['number' => 'CAJ-001', 'pounds_tripe' => 355.00, 'collection_date' => '2026-11-27', 'pilon_id' => $pilones[0]->id, 'tobacco_classes_id' => $clases[0]->id],
-            ['number' => 'CAJ-002', 'pounds_tripe' => 355.00, 'collection_date' => '2026-11-27', 'pilon_id' => $pilones[0]->id, 'tobacco_classes_id' => $clases[0]->id],
-            ['number' => 'CAJ-003', 'pounds_tripe' => 430.00, 'collection_date' => '2026-11-30', 'pilon_id' => $pilones[1]->id, 'tobacco_classes_id' => $clases[1]->id],
-            ['number' => 'CAJ-004', 'pounds_tripe' => 430.00, 'collection_date' => '2026-11-30', 'pilon_id' => $pilones[1]->id, 'tobacco_classes_id' => $clases[1]->id],
-            ['number' => 'CAJ-005', 'pounds_tripe' => 610.10, 'collection_date' => '2026-12-03', 'pilon_id' => $pilones[2]->id, 'tobacco_classes_id' => $clases[2]->id],
-        ])->each(fn ($row) => DestemmingDrawer::create($row));
+            $temp1 = round(111.5 + (($i * 3) % 12) * 0.6, 2);
+            $temp2 = round(121.0 + (($i * 5) % 16) * 0.85, 2);
+            $temp3 = round(113.0 + (($i * 4) % 14) * 0.55, 2);
 
-        $cierresDespalillo = collect([
-            ['peso_gold' => 710.00, 'total_sting' => 59.50, 'total_vein' => 210.50, 'date_clousure' => '2026-11-28', 'pilon_id' => $pilones[0]->id],
-            ['peso_gold' => 860.00, 'total_sting' => 72.00, 'total_vein' => 268.00, 'date_clousure' => '2026-12-01', 'pilon_id' => $pilones[1]->id],
-            ['peso_gold' => 610.10, 'total_sting' => 48.00, 'total_vein' => 182.40, 'date_clousure' => '2026-12-04', 'pilon_id' => $pilones[2]->id],
-        ])->map(fn ($row) => DestemmingClousure::create($row));
+            Temperature::create([
+                'date_time'              => $fechaArmado->copy()->addDays(4)->format('Y-m-d') . ' 08:00:00',
+                'temperature_fahrenheit' => $temp1,
+                'pilon_id'               => $pilon->id,
+            ]);
+            Temperature::create([
+                'date_time'              => $fechaArmado->copy()->addDays(8)->format('Y-m-d') . ' 10:30:00',
+                'temperature_fahrenheit' => $temp2,
+                'pilon_id'               => $pilon->id,
+            ]);
+            Temperature::create([
+                'date_time'              => $fechaArmado->copy()->addDays(12)->format('Y-m-d') . ' 14:15:00',
+                'temperature_fahrenheit' => $temp3,
+                'pilon_id'               => $pilon->id,
+            ]);
 
-        // =====================================================
-        // 6. ÁREA 04: SECADERO Y HORNOS
-        // =====================================================
-        $recepcionesSecado = collect([
-            ['date_income' => '2026-11-28', 'weigth_gold' => 710.00, 'weight_damp' => 850.00,  'status' => 'Procesado', 'destemming_clousure_id' => $cierresDespalillo[0]->id],
-            ['date_income' => '2026-12-01', 'weigth_gold' => 860.00, 'weight_damp' => 1020.00, 'status' => 'Procesado', 'destemming_clousure_id' => $cierresDespalillo[1]->id],
-            ['date_income' => '2026-12-04', 'weigth_gold' => 610.10, 'weight_damp' => 680.50,  'status' => 'En Horno',  'destemming_clousure_id' => $cierresDespalillo[2]->id],
-        ])->map(fn ($row) => DryingReception::create($row));
+            Event::create([
+                'type'         => $temp2 >= 130 ? 'Viraje por Temperatura' : 'Primer Viraje',
+                'date'         => $fechaArmado->copy()->addDays(8)->format('Y-m-d'),
+                'observations' => $temp2 >= 130
+                    ? 'Aireación de núcleo y reacomodo de manos al alcanzar ' . number_format($temp2, 1) . ' °F.'
+                    : 'Volteo completo con humectación ligera en bordes del pilón.',
+                'pilon_id'     => $pilon->id,
+            ]);
 
-        collect([
-            [
-                'number'              => 'ENT-001',
-                'weight_humedity'     => 850.00,
-                'date_registration'   => '2026-11-28',
-                'control_oven'        => 'Horno #01',
-                'date_cycle'          => '2026-11-29',
-                'start_time'          => '07:00:00',
-                'scheduled_hours'     => 36.00,
-                'average_temperature' => 112.50,
-                'observations'        => 'Carga completa de 16 cajones Seco Criollo 98.',
-                'tobacco_classes_id'  => $clases[0]->id,
-                'drying_reception_id' => $recepcionesSecado[0]->id,
-            ],
-            [
-                'number'              => 'ENT-002',
-                'weight_humedity'     => 1020.00,
-                'date_registration'   => '2026-12-01',
-                'control_oven'        => 'Horno #02',
-                'date_cycle'          => '2026-12-02',
-                'start_time'          => '06:30:00',
-                'scheduled_hours'     => 40.00,
-                'average_temperature' => 115.00,
-                'observations'        => 'Carga de 20 cajones Viso Corojo 99.',
-                'tobacco_classes_id'  => $clases[1]->id,
-                'drying_reception_id' => $recepcionesSecado[1]->id,
-            ],
-            [
-                'number'              => 'ENT-003',
-                'weight_humedity'     => 680.50,
-                'date_registration'   => '2026-12-04',
-                'control_oven'        => 'Horno #01',
-                'date_cycle'          => '2026-12-05',
-                'start_time'          => '08:00:00',
-                'scheduled_hours'     => 34.00,
-                'average_temperature' => 110.80,
-                'observations'        => 'Secado controlado para Ligero Habano 2000.',
-                'tobacco_classes_id'  => $clases[2]->id,
-                'drying_reception_id' => $recepcionesSecado[2]->id,
-            ],
-        ])->each(fn ($row) => DrawersEntry::create($row));
+            if ($i < 15) {
+                Event::create([
+                    'type'         => 'Cierre de Fermentación',
+                    'date'         => $fechaArmado->copy()->addDays(13)->format('Y-m-d'),
+                    'observations' => 'Fermentación completada; aprobado para traslado a área de despalillo.',
+                    'pilon_id'     => $pilon->id,
+                ]);
+            } elseif ($i % 2 === 1) {
+                Event::create([
+                    'type'         => 'Revisión de Humedad',
+                    'date'         => $fechaArmado->copy()->addDays(11)->format('Y-m-d'),
+                    'observations' => 'Humedad ambiental y de hoja estable dentro de parámetros de planta.',
+                    'pilon_id'     => $pilon->id,
+                ]);
+            }
 
-        collect([
-            [
-                'start_time'          => '07:00:00',
-                'end_time'            => '19:00:00',
-                'scheduled_hours'     => 36.00,
-                'average_temperature' => 112.50,
-                'observations'        => 'Ciclo estable en Horno #01, humedad final 13.6%.',
-                'drying_reception_id' => $recepcionesSecado[0]->id,
-            ],
-            [
-                'start_time'          => '06:30:00',
-                'end_time'            => '22:30:00',
-                'scheduled_hours'     => 40.00,
-                'average_temperature' => 115.00,
-                'observations'        => 'Ciclo completado en Horno #02 sin variaciones bruscas.',
-                'drying_reception_id' => $recepcionesSecado[1]->id,
-            ],
-            [
-                'start_time'          => '08:00:00',
-                'end_time'            => '18:00:00',
-                'scheduled_hours'     => 34.00,
-                'average_temperature' => 110.80,
-                'observations'        => 'Ciclo suave completado en Horno #01.',
-                'drying_reception_id' => $recepcionesSecado[2]->id,
-            ],
-        ])->each(fn ($row) => OvenHorno::create($row));
+            $fechaPrep = $fechaArmado->copy()->addDays(14);
+            $bolsas = $bolsasPrep[$i];
+            $lbEntrada = $librasEntradaPrep[$i];
 
-        collect([
-            [
-                'weight_dry_exit'       => 714.00,
-                'humedity_weight_entry' => 850.00,
-                'quantity_bale'         => 7,
-                'remnat_weight'         => 14.00,
-                'pickup_date'           => '2026-11-30',
-                'drying_reception_id'   => $recepcionesSecado[0]->id,
-                'tobacco_classes_id'    => $clases[0]->id,
-            ],
-            [
-                'weight_dry_exit'       => 846.60,
-                'humedity_weight_entry' => 1020.00,
-                'quantity_bale'         => 8,
-                'remnat_weight'         => 46.60,
-                'pickup_date'           => '2026-12-03',
-                'drying_reception_id'   => $recepcionesSecado[1]->id,
-                'tobacco_classes_id'    => $clases[1]->id,
-            ],
-            [
-                'weight_dry_exit'       => 578.40,
-                'humedity_weight_entry' => 680.50,
-                'quantity_bale'         => 5,
-                'remnat_weight'         => 78.40,
-                'pickup_date'           => '2026-12-06',
-                'drying_reception_id'   => $recepcionesSecado[2]->id,
-                'tobacco_classes_id'    => $clases[2]->id,
-            ],
-        ])->each(fn ($row) => ExitDrying::create($row));
+            $prep = DestemmingPreparation::create([
+                'wet_date'     => $fechaPrep->format('Y-m-d'),
+                'bag_quantity' => $bolsas,
+                'pound_entry'  => $lbEntrada,
+                'pilon_id'     => $pilon->id,
+            ]);
 
-        collect([
-            [
-                'extended_date'       => '2026-11-29',
-                'pickup_date'         => '2026-11-30',
-                'weight_gold'         => 710.00,
-                'weight_damp'         => 850.00,
-                'weight_dry'          => 714.00,
-                'loss_humedity'       => 136.00,
-                'percentage_loss'     => 16.00,
-                'bales_total'         => 7,
-                'weight_remnant'      => 14.00,
-                'hours_total'         => 36.00,
+            $fechaDespalillo = $fechaPrep->copy()->addDay();
+            $lbVena = round($lbEntrada * 0.215, 2);
+            $lbTripa = round($lbEntrada * 0.72, 2);
+            $lbPicadura = round($lbEntrada - $lbVena - $lbTripa, 2);
+
+            VeinDestemming::create([
+                'amount_bags'     => max(6, (int) round($bolsas * 0.42)),
+                'total_pounds'    => $lbVena,
+                'date_weighing'   => $fechaDespalillo->format('Y-m-d'),
+                'vein_destemming' => 'Vena ' . $clase->name . ' — Línea ' . (($i % 3) + 1),
+                'pilon_id'        => $pilon->id,
+            ]);
+
+            $entrega = DestemmingDelivery::create([
+                'delivery_date'             => $fechaDespalillo->format('Y-m-d'),
+                'bags_delivered'            => $bolsas,
+                'destemming_preparation_id' => $prep->id,
+                'pilon_id'                  => $pilon->id,
+            ]);
+
+            DetailedDestemming::create([
+                'detailed_week'          => 'Semana ' . $fechaDespalillo->weekOfYear,
+                'days'                   => ($i % 2) + 1,
+                'pounds_tripe'           => $lbTripa,
+                'pounds_sting'           => $lbPicadura,
+                'registration_date'      => $fechaDespalillo->format('Y-m-d'),
+                'destemming_delivery_id' => $entrega->id,
+                'tobacco_classes_id'     => $clase->id,
+            ]);
+
+            if ($i < 5) {
+                $mitad1 = round($lbTripa / 2, 2);
+                $mitad2 = round($lbTripa - $mitad1, 2);
+
+                DestemmingDrawer::create([
+                    'number'             => 'CAJ-' . str_pad($drawerSeq++, 3, '0', STR_PAD_LEFT),
+                    'pounds_tripe'       => $mitad1,
+                    'collection_date'    => $fechaDespalillo->format('Y-m-d'),
+                    'pilon_id'           => $pilon->id,
+                    'tobacco_classes_id' => $clase->id,
+                ]);
+                DestemmingDrawer::create([
+                    'number'             => 'CAJ-' . str_pad($drawerSeq++, 3, '0', STR_PAD_LEFT),
+                    'pounds_tripe'       => $mitad2,
+                    'collection_date'    => $fechaDespalillo->format('Y-m-d'),
+                    'pilon_id'           => $pilon->id,
+                    'tobacco_classes_id' => $clase->id,
+                ]);
+            } else {
+                DestemmingDrawer::create([
+                    'number'             => 'CAJ-' . str_pad($drawerSeq++, 3, '0', STR_PAD_LEFT),
+                    'pounds_tripe'       => $lbTripa,
+                    'collection_date'    => $fechaDespalillo->format('Y-m-d'),
+                    'pilon_id'           => $pilon->id,
+                    'tobacco_classes_id' => $clase->id,
+                ]);
+            }
+
+            $fechaCierreDesp = $fechaDespalillo->copy()->addDay();
+
+            $cierreDesp = DestemmingClousure::create([
+                'peso_gold'     => $lbTripa,
+                'total_sting'   => $lbPicadura,
+                'total_vein'    => $lbVena,
+                'date_clousure' => $fechaCierreDesp->format('Y-m-d'),
+                'pilon_id'      => $pilon->id,
+            ]);
+
+            $pesoHumedo = round($lbTripa * 1.18, 2);
+            $estadoSecado = $i < 16 ? 'Procesado' : 'En Horno';
+
+            $recepSecado = DryingReception::create([
+                'date_income'            => $fechaCierreDesp->format('Y-m-d'),
+                'weigth_gold'            => $lbTripa,
+                'weight_damp'            => $pesoHumedo,
+                'status'                 => $estadoSecado,
+                'destemming_clousure_id' => $cierreDesp->id,
+            ]);
+
+            $fechaCiclo = $fechaCierreDesp->copy()->addDay();
+            $fechaRetiro = $fechaCierreDesp->copy()->addDays(2);
+            $hornoNombre = $hornos[$i % count($hornos)];
+            $horaIni = $horasInicio[$i % count($horasInicio)];
+            $horaFin = $horasFin[$i % count($horasFin)];
+            $horasProg = $horasCiclo[$i];
+            $tempPromHorno = $tempsHorno[$i];
+            $cantCajonesCarga = max(12, (int) round($pesoHumedo / 52));
+
+            DrawersEntry::create([
+                'number'              => 'ENT-' . str_pad($i + 1, 3, '0', STR_PAD_LEFT),
+                'weight_humedity'     => $pesoHumedo,
+                'date_registration'   => $fechaCierreDesp->format('Y-m-d'),
+                'control_oven'        => $hornoNombre,
+                'date_cycle'          => $fechaCiclo->format('Y-m-d'),
+                'start_time'          => $horaIni,
+                'scheduled_hours'     => $horasProg,
+                'average_temperature' => $tempPromHorno,
+                'observations'        => 'Carga controlada de ' . $cantCajonesCarga . ' cajones de ' . $clase->name . '.',
+                'tobacco_classes_id'  => $clase->id,
+                'drying_reception_id' => $recepSecado->id,
+            ]);
+
+            OvenHorno::create([
+                'start_time'          => $horaIni,
+                'end_time'            => $horaFin,
+                'scheduled_hours'     => $horasProg,
+                'average_temperature' => $tempPromHorno,
+                'observations'        => 'Ciclo estable en ' . $hornoNombre . ', humedad final de salida en rango (13-15%).',
+                'drying_reception_id' => $recepSecado->id,
+            ]);
+
+            $mermaPct = $porcentajesMerma[$i];
+            $pesoSecoSalida = round($pesoHumedo * (1 - ($mermaPct / 100)), 2);
+            $perdidaHumedad = round($pesoHumedo - $pesoSecoSalida, 2);
+            $pacasEstimadas = max(1, (int) floor($pesoSecoSalida / 100));
+            $remanente = round($pesoSecoSalida - ($pacasEstimadas * 100), 2);
+
+            ExitDrying::create([
+                'weight_dry_exit'       => $pesoSecoSalida,
+                'humedity_weight_entry' => $pesoHumedo,
+                'quantity_bale'         => $pacasEstimadas,
+                'remnat_weight'         => $remanente,
+                'pickup_date'           => $fechaRetiro->format('Y-m-d'),
+                'drying_reception_id'   => $recepSecado->id,
+                'tobacco_classes_id'    => $clase->id,
+            ]);
+
+            DryingClosure::create([
+                'extended_date'       => $fechaCiclo->format('Y-m-d'),
+                'pickup_date'         => $fechaRetiro->format('Y-m-d'),
+                'weight_gold'         => $lbTripa,
+                'weight_damp'         => $pesoHumedo,
+                'weight_dry'          => $pesoSecoSalida,
+                'loss_humedity'       => $perdidaHumedad,
+                'percentage_loss'     => $mermaPct,
+                'bales_total'         => $pacasEstimadas,
+                'weight_remnant'      => $remanente,
+                'hours_total'         => $horasProg,
                 'final_status'        => 'Cerrado',
-                'date_cloused'        => '2026-11-30',
-                'drying_reception_id' => $recepcionesSecado[0]->id,
-            ],
-            [
-                'extended_date'       => '2026-12-02',
-                'pickup_date'         => '2026-12-03',
-                'weight_gold'         => 860.00,
-                'weight_damp'         => 1020.00,
-                'weight_dry'          => 846.60,
-                'loss_humedity'       => 173.40,
-                'percentage_loss'     => 17.00,
-                'bales_total'         => 8,
-                'weight_remnant'      => 46.60,
-                'hours_total'         => 40.00,
-                'final_status'        => 'Cerrado',
-                'date_cloused'        => '2026-12-03',
-                'drying_reception_id' => $recepcionesSecado[1]->id,
-            ],
-            [
-                'extended_date'       => '2026-12-05',
-                'pickup_date'         => '2026-12-06',
-                'weight_gold'         => 610.10,
-                'weight_damp'         => 680.50,
-                'weight_dry'          => 578.40,
-                'loss_humedity'       => 102.10,
-                'percentage_loss'     => 15.00,
-                'bales_total'         => 5,
-                'weight_remnant'      => 78.40,
-                'hours_total'         => 34.00,
-                'final_status'        => 'Cerrado',
-                'date_cloused'        => '2026-12-06',
-                'drying_reception_id' => $recepcionesSecado[2]->id,
-            ],
-        ])->each(fn ($row) => DryingClosure::create($row));
+                'date_cloused'        => $fechaRetiro->format('Y-m-d'),
+                'drying_reception_id' => $recepSecado->id,
+            ]);
 
-        // =====================================================
-        // 7. ÁREA 05: EMPAQUE Y PACAS
-        // =====================================================
-        $baleDryings = collect([
-            ['bale_code' => 'BD-2026-001', 'net_weight' => 102.00, 'packaging_date' => '2026-12-01', 'tobacco_classes_id' => $clases[0]->id],
-            ['bale_code' => 'BD-2026-002', 'net_weight' => 105.80, 'packaging_date' => '2026-12-04', 'tobacco_classes_id' => $clases[1]->id],
-            ['bale_code' => 'BD-2026-003', 'net_weight' => 100.00, 'packaging_date' => '2026-12-06', 'tobacco_classes_id' => $clases[2]->id],
-            ['bale_code' => 'BD-2026-004', 'net_weight' => 104.50, 'packaging_date' => '2026-12-07', 'tobacco_classes_id' => $clases[0]->id],
-        ])->map(fn ($row) => BaleDrying::updateOrCreate(['bale_code' => $row['bale_code']], $row));
+            $fechaEmpaque = $fechaRetiro->copy()->addDay();
+            $pesoPaca = $pesosNetosPaca[$i];
+            $codigoBaleDrying = 'BD-2026-' . str_pad($i + 1, 3, '0', STR_PAD_LEFT);
+            $codigoPaca = 'PAC-2026-' . str_pad($i + 1, 3, '0', STR_PAD_LEFT);
+
+            $baleDrying = BaleDrying::updateOrCreate(
+                ['bale_code' => $codigoBaleDrying],
+                [
+                    'net_weight'         => $pesoPaca,
+                    'packaging_date'     => $fechaEmpaque->format('Y-m-d'),
+                    'tobacco_classes_id' => $clase->id,
+                ]
+            );
+
+            BaleComposition::create([
+                'pounds_contributed'  => $pesoPaca,
+                'remant'              => $remanente,
+                'drying_reception_id' => $recepSecado->id,
+                'bale_drying_id'      => $baleDrying->id,
+            ]);
+
+            BalePackaging::create([
+                'bale_number'       => $codigoPaca,
+                'packing_date'      => $fechaEmpaque->format('Y-m-d'),
+                'class_name'        => $clase->name,
+                'provenance'        => $item['origin'],
+                'pylon_origin'      => $codigoPilon,
+                'net_weight'        => $pesoPaca,
+                'status_bale'       => $estadosPaca[$i % count($estadosPaca)],
+                'registration_date' => $fechaEmpaque->format('Y-m-d'),
+                'bale_drying_id'    => $baleDrying->id,
+            ]);
+        }
 
         collect([
-            ['pounds_contributed' => 102.00, 'remant' => 14.00, 'drying_reception_id' => $recepcionesSecado[0]->id, 'bale_drying_id' => $baleDryings[0]->id],
-            ['pounds_contributed' => 105.80, 'remant' => 46.60, 'drying_reception_id' => $recepcionesSecado[1]->id, 'bale_drying_id' => $baleDryings[1]->id],
-            ['pounds_contributed' => 100.00, 'remant' => 78.40, 'drying_reception_id' => $recepcionesSecado[2]->id, 'bale_drying_id' => $baleDryings[2]->id],
-            ['pounds_contributed' => 104.50, 'remant' => 9.50,  'drying_reception_id' => $recepcionesSecado[0]->id, 'bale_drying_id' => $baleDryings[3]->id],
-        ])->each(fn ($row) => BaleComposition::create($row));
-
-        collect([
-            [
-                'bale_number'       => 'PAC-2026-001',
-                'packing_date'      => '2026-12-01',
-                'class_name'        => 'Seco Criollo 98',
-                'provenance'        => 'Jalapa, Nueva Segovia',
-                'pylon_origin'      => 'PIL-2026-01',
-                'net_weight'        => 102.00,
-                'status_bale'       => 'Empacada',
-                'registration_date' => '2026-12-01',
-                'bale_drying_id'    => $baleDryings[0]->id,
-            ],
-            [
-                'bale_number'       => 'PAC-2026-002',
-                'packing_date'      => '2026-12-04',
-                'class_name'        => 'Viso Corojo 99',
-                'provenance'        => 'Estelí',
-                'pylon_origin'      => 'PIL-2026-02',
-                'net_weight'        => 105.80,
-                'status_bale'       => 'Empacada',
-                'registration_date' => '2026-12-04',
-                'bale_drying_id'    => $baleDryings[1]->id,
-            ],
-            [
-                'bale_number'       => 'PAC-2026-003',
-                'packing_date'      => '2026-12-06',
-                'class_name'        => 'Ligero Habano 2000',
-                'provenance'        => 'Condega, Estelí',
-                'pylon_origin'      => 'PIL-2026-03',
-                'net_weight'        => 100.00,
-                'status_bale'       => 'Lista para Despacho',
-                'registration_date' => '2026-12-06',
-                'bale_drying_id'    => $baleDryings[2]->id,
-            ],
-            [
-                'bale_number'       => 'PAC-2026-004',
-                'packing_date'      => '2026-12-07',
-                'class_name'        => 'Seco Criollo 98',
-                'provenance'        => 'Jalapa, Nueva Segovia',
-                'pylon_origin'      => 'PIL-2026-01',
-                'net_weight'        => 104.50,
-                'status_bale'       => 'En Bodega',
-                'registration_date' => '2026-12-07',
-                'bale_drying_id'    => $baleDryings[3]->id,
-            ],
-        ])->each(fn ($row) => BalePackaging::create($row));
-
-        // =====================================================
-        // 8. BITÁCORA DE ACTIVIDADES
-        // =====================================================
-        collect([
-            ['usuario_nombre' => 'Encargado de Recepción',  'area' => '1. Recepción',  'descripcion' => 'Registró lote de 2,450.50 lbs de Finca La Esperanza (Jalapa).'],
-            ['usuario_nombre' => 'Encargado de Pilones',    'area' => '2. Pilones',    'descripcion' => 'Armó pilón PIL-2026-02 y registró lectura térmica de 133.50 °F.'],
-            ['usuario_nombre' => 'Encargado de Despalillo', 'area' => '3. Despalillo', 'descripcion' => 'Completó cierre de despalillo con 710.00 lbs de peso gold y 210.50 lbs de vena.'],
-            ['usuario_nombre' => 'Encargado de Secadero',   'area' => '4. Secadero',   'descripcion' => 'Finalizó ciclo en Horno #01 con 714.00 lbs secas (16.0% de merma).'],
-            ['usuario_nombre' => 'Encargado de Pacas',      'area' => '5. Pacas',      'descripcion' => 'Empacó y codificó paca PAC-2026-003 (100.00 lbs) lista para despacho.'],
+            ['usuario_nombre' => 'Carlos Antonio Mendoza Ruiz',      'area' => '1. Recepción',  'descripcion' => 'Registró lote de 2,450.50 lb de Finca La Esperanza (Jalapa, Nueva Segovia).'],
+            ['usuario_nombre' => 'Bayardo José Talavera Olivas',     'area' => '1. Recepción',  'descripcion' => 'Verificó ingreso de 3,180.00 lb de Agrícola San Ramón en báscula principal.'],
+            ['usuario_nombre' => 'Carlos Antonio Mendoza Ruiz',      'area' => '1. Recepción',  'descripcion' => 'Registró 2,975.00 lb de Finca Miraflor Abajo para clasificación por corte.'],
+            ['usuario_nombre' => 'Bayardo José Talavera Olivas',     'area' => '1. Recepción',  'descripcion' => 'Validó entrega de 2,540.20 lb procedentes de Hacienda Los Robles.'],
+            ['usuario_nombre' => 'José Luis Blandón Zeledón',        'area' => '2. Pilones',    'descripcion' => 'Armó pilón PIL-2026-02 con 3,180.00 lb y registró control térmico diario.'],
+            ['usuario_nombre' => 'Maynor Javier Espinoza Centeno',   'area' => '2. Pilones',    'descripcion' => 'Ejecutó viraje por temperatura en pilón PIL-2026-05 tras superar 130 °F.'],
+            ['usuario_nombre' => 'José Luis Blandón Zeledón',        'area' => '2. Pilones',    'descripcion' => 'Cerró etapa de fermentación en pilón PIL-2026-15 para envío a despalillo.'],
+            ['usuario_nombre' => 'Marvin Josué Peralta Picado',      'area' => '2. Pilones',    'descripcion' => 'Verificó humedad interna y lectura térmica estable en pilón PIL-2026-19.'],
+            ['usuario_nombre' => 'María José Castillo Herrera',      'area' => '3. Despalillo', 'descripcion' => 'Registró entrega de 24 bolsas de preparación del pilón PIL-2026-01.'],
+            ['usuario_nombre' => 'Rosa Amelia Gutiérrez Rivera',     'area' => '3. Despalillo', 'descripcion' => 'Completó pesaje de vena y detallado de Viso Corojo 99 en Línea 2.'],
+            ['usuario_nombre' => 'Marisol del Carmen Mairena Cruz',  'area' => '3. Despalillo', 'descripcion' => 'Finalizó cierre de despalillo del pilón PIL-2026-09 con 792.00 lb de peso gold.'],
+            ['usuario_nombre' => 'Heydi Carolina Benavides Moncada', 'area' => '3. Despalillo', 'descripcion' => 'Clasificó cajón CAJ-025 de Viso Jalapa Colorado listo para traslado a secadero.'],
+            ['usuario_nombre' => 'Karla Patricia Rugama López',      'area' => '4. Secadero',   'descripcion' => 'Registró ingreso de cajones ENT-001 en Horno #01 para ciclo de 36 horas.'],
+            ['usuario_nombre' => 'Óscar Danilo Úbeda Castellón',     'area' => '4. Secadero',   'descripcion' => 'Supervisó ciclo en Horno #02 con temperatura promedio estable de 115.0 °F.'],
+            ['usuario_nombre' => 'Fátima del Socorro Rayo Laguna',   'area' => '4. Secadero',   'descripcion' => 'Cerró secado de recepción #12 con 16.6% de merma y humedad en rango óptimo.'],
+            ['usuario_nombre' => 'Denis Alberto Rodríguez Calderón', 'area' => '4. Secadero',   'descripcion' => 'Completó retiro de secado ENT-020 en Horno #02 listo para empaque final.'],
+            ['usuario_nombre' => 'Erick Fernando Herrera Valdivia',  'area' => '5. Pacas',      'descripcion' => 'Empacó y codificó paca PAC-2026-003 (100.00 lb) lista para despacho.'],
+            ['usuario_nombre' => 'Lester Ramón Toruño Briones',      'area' => '5. Pacas',      'descripcion' => 'Registró composición de paca BD-2026-010 de Capa Habano Maduro.'],
+            ['usuario_nombre' => 'Wilmer Antonio Altamirano Siles',  'area' => '5. Pacas',      'descripcion' => 'Confirmó ingreso a bodega de paca PAC-2026-018 procedente de PIL-2026-18.'],
+            ['usuario_nombre' => 'Aracely del Rosario Moreno Ochoa', 'area' => '5. Pacas',      'descripcion' => 'Aprobó control de calidad final de la paca PAC-2026-020 en bodega.'],
         ])->each(fn ($row) => Actividad::create($row));
 
-        $this->command?->info('✓ Las 22 tablas operativas y la bitácora de DESPANIC S.A. fueron sembradas correctamente.');
+        $this->command?->info('✓ Las 22 tablas operativas y la bitácora de DESPANIC S.A. fueron sembradas con 20+ registros coherentes.');
     }
 }

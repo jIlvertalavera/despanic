@@ -71,11 +71,9 @@
             ? \Illuminate\Support\Facades\DB::table('employees')->get()->keyBy('id')
             : collect();
 
-        $classesList = $hasClasses
-            ? \Illuminate\Support\Facades\DB::table('tobacco_classes')->orderBy('id')->get()
+        $classesMap = $hasClasses
+            ? \Illuminate\Support\Facades\DB::table('tobacco_classes')->get()->keyBy('id')
             : collect();
-
-        $classesMap = $classesList->keyBy('id');
 
         $resolverEmpleado = function ($row) use ($employeesMap): string {
             $emp = isset($row->employee_id) ? $employeesMap->get($row->employee_id) : null;
@@ -101,9 +99,9 @@
             return 'Sin clasificar';
         };
 
-        $delivRows   = $hasDeliv    ? \Illuminate\Support\Facades\DB::table('destemming_deliveries')->orderByDesc('id')->limit(150)->get() : collect();
-        $detailRows  = $hasDetailed ? \Illuminate\Support\Facades\DB::table('detailed_destemmings')->orderByDesc('id')->limit(150)->get() : collect();
-        $veinRows    = $hasVeins    ? \Illuminate\Support\Facades\DB::table('vein_destemmings')->orderByDesc('id')->limit(150)->get() : collect();
+        $delivRows   = $hasDeliv    ? \Illuminate\Support\Facades\DB::table('destemming_deliveries')->orderByDesc('id')->limit(100)->get() : collect();
+        $detailRows  = $hasDetailed ? \Illuminate\Support\Facades\DB::table('detailed_destemmings')->orderByDesc('id')->limit(100)->get() : collect();
+        $veinRows    = $hasVeins    ? \Illuminate\Support\Facades\DB::table('vein_destemmings')->orderByDesc('id')->limit(100)->get() : collect();
         $closureRows = $hasClosures ? \Illuminate\Support\Facades\DB::table('destemming_closures')->orderByDesc('id')->limit(5)->get() : collect();
 
         $serieEntregas = $delivRows->map(function ($r) use ($extraerValor, $extraerFecha, $resolverEmpleado, $colsPesoEntrega, $colsFecha) {
@@ -136,83 +134,6 @@
             ];
         })->values();
 
-        $paletaClases = ['#2d5743', '#C59B27', '#8A5A10', '#4F775C', '#3A5A40', '#A58122', '#6B8E78', '#704B1B'];
-        $acumuladoClases = [];
-
-        foreach ($classesList as $cls) {
-            $nombreCls = trim((string) ($cls->name ?? $cls->class_name ?? $cls->code ?? ('Clase #' . $cls->id)));
-            if ($nombreCls !== '') {
-                $acumuladoClases[$nombreCls] = 0.0;
-            }
-        }
-
-        $todosDetallados = $hasDetailed ? \Illuminate\Support\Facades\DB::table('detailed_destemmings')->get() : collect();
-        $fuenteHojaClase = $todosDetallados;
-        $colsPesoHojaClase = $colsPesoDetalle;
-
-        if ($fuenteHojaClase->isEmpty() && $hasDrawers) {
-            $fuenteHojaClase = \Illuminate\Support\Facades\DB::table('destemming_drawers')->get();
-            $colsPesoHojaClase = $colsPesoDetalle;
-        }
-        if ($fuenteHojaClase->isEmpty() && $hasDeliv) {
-            $fuenteHojaClase = \Illuminate\Support\Facades\DB::table('destemming_deliveries')->get();
-            $colsPesoHojaClase = $colsPesoEntrega;
-        }
-
-        foreach ($fuenteHojaClase as $reg) {
-            $pesoReg = $extraerValor($reg, $colsPesoHojaClase);
-            if ($pesoReg <= 0) continue;
-            $nombreCls = $resolverClase($reg);
-            if (!array_key_exists($nombreCls, $acumuladoClases)) {
-                $acumuladoClases[$nombreCls] = 0.0;
-            }
-            $acumuladoClases[$nombreCls] += $pesoReg;
-        }
-
-        if (empty($acumuladoClases)) {
-            $acumuladoClases = [
-                'Seco' => 0.0,
-                'Viso' => 0.0,
-                'Ligero' => 0.0,
-                'Picadura' => 0.0,
-            ];
-        }
-
-        $hojaPorClase = collect($acumuladoClases)
-            ->map(function ($libras, $nombre) {
-                return [
-                    'clase'  => $nombre,
-                    'libras' => round((float) $libras, 2),
-                ];
-            })
-            ->sortByDesc('libras')
-            ->values()
-            ->map(function ($item, $idx) use ($paletaClases) {
-                $item['color'] = $paletaClases[$idx % count($paletaClases)];
-                return $item;
-            });
-
-        $totalHojaClases = round((float) $hojaPorClase->sum('libras'), 2);
-
-        $distribucionClases = $hojaPorClase
-            ->filter(fn($item) => $item['libras'] > 0)
-            ->map(fn($item) => ['clase' => $item['clase'], 'total' => $item['libras']])
-            ->take(6)
-            ->values();
-
-        $topOperarios = $delivRows
-            ->groupBy(fn($r) => $resolverEmpleado($r))
-            ->map(function ($items, $nombre) use ($extraerValor, $colsPesoEntrega) {
-                return [
-                    'nombre'   => $nombre,
-                    'entregas' => $items->count(),
-                    'libras'   => round($items->sum(fn($r) => $extraerValor($r, $colsPesoEntrega)), 2),
-                ];
-            })
-            ->sortByDesc('libras')
-            ->take(6)
-            ->values();
-
         $ultimasEntregas = $delivRows->take(5)->map(function ($r) use ($extraerValor, $extraerFecha, $resolverEmpleado, $colsPesoEntrega, $colsFecha) {
             return (object) [
                 'id'       => $r->id,
@@ -238,7 +159,6 @@
     <div class="py-8 px-6 sm:px-8 min-h-screen" style="background-color: #EDE0B8;">
         <div class="max-w-7xl mx-auto space-y-6">
 
-            <!-- Barra superior -->
             <div class="flex items-center justify-between gap-4">
                 <a href="{{ route('dashboard') }}" class="text-sm font-semibold inline-flex items-center gap-2 hover:underline" style="color: #2d5743;">
                     <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
@@ -254,7 +174,6 @@
                 </span>
             </div>
 
-            <!-- Hero principal -->
             <div class="rounded-3xl p-6 sm:p-8 border shadow-sm space-y-6" style="background-color: #2d5743; border-color: #234434;">
                 <div class="flex flex-col lg:flex-row lg:items-end lg:justify-between gap-4">
                     <div class="space-y-2">
@@ -278,7 +197,6 @@
                     </div>
                 </div>
 
-                <!-- 4 KPIs -->
                 <div class="pt-6 border-t grid grid-cols-2 lg:grid-cols-4 gap-6" style="border-color: rgba(238, 220, 166, 0.25);">
                     <div>
                         <div class="flex items-center gap-1.5 text-xs font-medium" style="color: #EEDCA6;">
@@ -334,7 +252,6 @@
                 </div>
             </div>
 
-            <!-- Grid de los 8 módulos (paleta Despánic #F6EBCB / #2d5743 / #C59B27, clic directo sin botones) -->
             <div class="space-y-4">
                 <div class="flex items-center justify-between gap-4">
                     <div>
@@ -348,7 +265,6 @@
 
                 <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
 
-                    <!-- 1. Preparaciones -->
                     <a href="{{ route('destemming_preparations.index') }}"
                        class="group flex flex-col justify-between rounded-3xl p-6 sm:p-7 border shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:shadow-md hover:border-[#2d5743]"
                        style="background-color: #F6EBCB; border-color: #D4C392;">
@@ -377,7 +293,6 @@
                         </div>
                     </a>
 
-                    <!-- 2. Empleados -->
                     <a href="{{ route('employees.index') }}"
                        class="group flex flex-col justify-between rounded-3xl p-6 sm:p-7 border shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:shadow-md hover:border-[#2d5743]"
                        style="background-color: #F6EBCB; border-color: #D4C392;">
@@ -404,7 +319,6 @@
                         </div>
                     </a>
 
-                    <!-- 3. Entregas -->
                     <a href="{{ route('destemming_deliveries.index') }}"
                        class="group flex flex-col justify-between rounded-3xl p-6 sm:p-7 border shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:shadow-md hover:border-[#2d5743]"
                        style="background-color: #F6EBCB; border-color: #D4C392;">
@@ -432,7 +346,6 @@
                         </div>
                     </a>
 
-                    <!-- 4. Clases de Tabaco -->
                     <a href="{{ route('tobacco_classes.index') }}"
                        class="group flex flex-col justify-between rounded-3xl p-6 sm:p-7 border shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:shadow-md hover:border-[#2d5743]"
                        style="background-color: #F6EBCB; border-color: #D4C392;">
@@ -459,7 +372,6 @@
                         </div>
                     </a>
 
-                    <!-- 5. Detallado -->
                     <a href="{{ route('detailed_destemmings.index') }}"
                        class="group flex flex-col justify-between rounded-3xl p-6 sm:p-7 border shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:shadow-md hover:border-[#2d5743]"
                        style="background-color: #F6EBCB; border-color: #D4C392;">
@@ -486,7 +398,6 @@
                         </div>
                     </a>
 
-                    <!-- 6. Gavetas -->
                     <a href="{{ route('destemming_drawers.index') }}"
                        class="group flex flex-col justify-between rounded-3xl p-6 sm:p-7 border shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:shadow-md hover:border-[#2d5743]"
                        style="background-color: #F6EBCB; border-color: #D4C392;">
@@ -500,7 +411,7 @@
                                 </div>
                                 <span class="text-xs font-bold uppercase tracking-wider" style="color: #C59B27;">Operación</span>
                             </div>
-                            <h3 class="text-xl font-bold tracking-tight" style="color: #2d5743;">Gavetas</h3>
+                            <h3 class="text-xl font-bold tracking-tight" style="color: #2d5743;">Cajones</h3>
                             <p class="text-sm mt-2 leading-relaxed" style="color: #3A5A40;">
                                 Ubica la hoja despalillada y controla su asignación.
                             </p>
@@ -508,12 +419,11 @@
 
                         <div class="pt-4 mt-6 border-t flex items-center justify-between text-xs sm:text-sm font-semibold"
                              style="border-color: #D4C392; color: #2d5743;">
-                            <span>{{ $drawerCount }} {{ $drawerCount === 1 ? 'gaveta con hoja' : 'gavetas con hoja' }}</span>
+                            <span>{{ $drawerCount }} {{ $drawerCount === 1 ? 'cajón con hoja' : 'cajones con hoja' }}</span>
                             <span class="transition-transform duration-200 group-hover:translate-x-1" style="color: #C59B27;">→</span>
                         </div>
                     </a>
 
-                    <!-- 7. Venas -->
                     <a href="{{ route('vein_destemmings.index') }}"
                        class="group flex flex-col justify-between rounded-3xl p-6 sm:p-7 border shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:shadow-md hover:border-[#2d5743]"
                        style="background-color: #F6EBCB; border-color: #D4C392;">
@@ -540,7 +450,6 @@
                         </div>
                     </a>
 
-                    <!-- 8. Cierres -->
                     <a href="{{ route('destemming_closures.index') }}"
                        class="group flex flex-col justify-between rounded-3xl p-6 sm:p-7 border shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:shadow-md hover:border-[#2d5743]"
                        style="background-color: #F6EBCB; border-color: #D4C392;">
@@ -570,105 +479,16 @@
                 </div>
             </div>
 
-            <!-- Gráfico: Hoja por clase de tabaco (paleta Despánic #F6EBCB / #EEDCA6 / #2d5743) -->
-            <div class="rounded-3xl p-6 sm:p-8 border shadow-sm space-y-6" style="background-color: #F6EBCB; border-color: #D4C392;">
-                <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-                    <div>
-                        <h3 class="text-xl font-bold tracking-tight" style="color: #2d5743;">
-                            Hoja por clase de tabaco
-                        </h3>
-                        <p id="subtituloHojaClase" class="text-sm mt-0.5" style="color: #3A5A40;">
-                            Distribución de la producción clasificada.
-                        </p>
-                    </div>
-
-                    <div class="flex items-center gap-2 self-start sm:self-auto">
-                        <button type="button"
-                                id="btnResetHojaClase"
-                                onclick="seleccionarHojaClase(null)"
-                                style="display: none; background-color: #EEDCA6; border-color: #C59B27; color: #2d5743;"
-                                class="px-3 py-1.5 rounded-xl border text-xs font-semibold transition hover:opacity-90">
-                            Ver todas
-                        </button>
-
-                        <div class="inline-flex p-1 rounded-xl border" style="background-color: #EEDCA6; border-color: #C59B27;">
-                            <button type="button" id="btnUnidadLb" onclick="cambiarUnidadHojaClase('lb')"
-                                    class="px-3 py-1.5 rounded-lg text-xs font-semibold transition"
-                                    style="background-color: #2d5743; color: #F6EBCB;">
-                                Libras
-                            </button>
-                            <button type="button" id="btnUnidadPct" onclick="cambiarUnidadHojaClase('pct')"
-                                    class="px-3 py-1.5 rounded-lg text-xs font-semibold transition"
-                                    style="color: #2d5743;">
-                                Porcentaje
-                            </button>
-                        </div>
-                    </div>
-                </div>
-
-                <div class="grid grid-cols-1 md:grid-cols-12 items-center gap-8">
-                    <div class="md:col-span-4 flex justify-center">
-                        <div class="relative w-56 h-56 sm:w-64 sm:h-64 flex items-center justify-center">
-                            <canvas id="chartHojaPorClase"></canvas>
-                            <div class="absolute inset-0 flex flex-col items-center justify-center pointer-events-none text-center px-4">
-                                <span id="centroHojaClaseValor" class="text-4xl font-bold tracking-tight" style="color: #2d5743;">
-                                    {{ fmod($totalHojaClases, 1) == 0 ? number_format($totalHojaClases, 0) : number_format($totalHojaClases, 1) }}
-                                </span>
-                                <span id="centroHojaClaseLabel" class="text-xs font-medium mt-0.5" style="color: #3A5A40;">
-                                    lb de hoja
-                                </span>
-                            </div>
-                        </div>
-                    </div>
-
-                    <div class="md:col-span-8 space-y-2.5" id="listaHojaPorClase">
-                        @foreach ($hojaPorClase as $idx => $itemClase)
-                            @php
-                                $pctItem = $totalHojaClases > 0 ? round(($itemClase['libras'] / $totalHojaClases) * 100, 1) : 0;
-                                $valorFmt = fmod($itemClase['libras'], 1) == 0
-                                    ? number_format($itemClase['libras'], 0)
-                                    : number_format($itemClase['libras'], 1);
-                            @endphp
-                            <div class="fila-hoja-clase flex items-center justify-between px-4 py-3 rounded-2xl cursor-pointer transition-all duration-150 border"
-                                 style="background-color: #EEDCA6; border-color: #D4C392;"
-                                 data-index="{{ $idx }}"
-                                 onmouseenter="previsualizarHojaClase({{ $idx }})"
-                                 onmouseleave="restaurarHojaClase()"
-                                 onclick="seleccionarHojaClase({{ $idx }})">
-                                <div class="flex items-center gap-3 min-w-0">
-                                    <span class="w-3 h-3 rounded-full shrink-0" style="background-color: {{ $itemClase['color'] }};"></span>
-                                    <span class="text-sm sm:text-base font-semibold truncate" style="color: #2d5743;">
-                                        {{ $itemClase['clase'] }}
-                                    </span>
-                                </div>
-                                <div class="flex items-center gap-3 shrink-0">
-                                    <span class="text-xs font-semibold hidden sm:inline" style="color: #3A5A40;">
-                                        {{ $pctItem }}%
-                                    </span>
-                                    <span class="valor-hoja-clase text-sm sm:text-base font-bold tabular-nums"
-                                          data-lb="{{ $valorFmt }} lb"
-                                          data-pct="{{ $pctItem }}%"
-                                          style="color: #2d5743;">
-                                        {{ $valorFmt }} lb
-                                    </span>
-                                </div>
-                            </div>
-                        @endforeach
-                    </div>
-                </div>
-            </div>
-
-            <!-- Gráfico 1: Evolución de Producción -->
-            <div class="rounded-3xl p-6 sm:p-8 border shadow-sm space-y-6" style="background-color: #F6EBCB; border-color: #D4C392;">
+            <div class="rounded-3xl p-6 sm:p-7 border shadow-sm space-y-5" style="background-color: #F6EBCB; border-color: #D4C392;">
                 <div class="flex flex-col xl:flex-row xl:items-center xl:justify-between gap-4">
                     <div>
-                        <h3 class="text-xl font-bold flex items-center gap-2" style="color: #2d5743;">
+                        <h3 class="text-lg font-bold flex items-center gap-2" style="color: #2d5743;">
                             <svg class="w-5 h-5" style="color: #C59B27;" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
                                 <path stroke-linecap="round" stroke-linejoin="round" d="M7 12l3-3 3 3 4-4M8 21l4-4 4 4M3 4h18M4 4h16v12a1 1 0 01-1 1H5a1 1 0 01-1-1V4z"></path>
                             </svg>
                             <span>Evolución de producción en despalillo</span>
                         </h3>
-                        <p id="subtituloProduccion" class="text-xs sm:text-sm mt-0.5" style="color: #3A5A40;">
+                        <p id="subtituloProduccion" class="text-xs mt-0.5" style="color: #3A5A40;">
                             Flujo reciente de libras · Entregas
                         </p>
                     </div>
@@ -690,23 +510,18 @@
                                     style="color: #2d5743;">
                                 Venas
                             </button>
-                            <button type="button" id="btnSerieComparativa" onclick="cambiarSerieProd('comparativa')"
-                                    class="px-3 py-1.5 rounded-lg text-xs font-semibold transition"
-                                    style="color: #2d5743;">
-                                Comparativa
-                            </button>
                         </div>
 
                         <div class="inline-flex p-1 rounded-xl border" style="background-color: #EEDCA6; border-color: #C59B27;">
-                            <button type="button" id="btnTipoLine" onclick="cambiarTipoGraficoProd('line')"
-                                    class="px-3 py-1.5 rounded-lg text-xs font-semibold transition"
-                                    style="background-color: #2d5743; color: #F6EBCB;">
-                                Línea
-                            </button>
                             <button type="button" id="btnTipoBar" onclick="cambiarTipoGraficoProd('bar')"
                                     class="px-3 py-1.5 rounded-lg text-xs font-semibold transition"
-                                    style="color: #2d5743;">
+                                    style="background-color: #2d5743; color: #F6EBCB;">
                                 Barras
+                            </button>
+                            <button type="button" id="btnTipoLine" onclick="cambiarTipoGraficoProd('line')"
+                                    class="px-3 py-1.5 rounded-lg text-xs font-semibold transition"
+                                    style="color: #2d5743;">
+                                Línea
                             </button>
                         </div>
 
@@ -721,35 +536,16 @@
                                     style="color: #2d5743;">
                                 12
                             </button>
-                            <button type="button" id="btnLim20" onclick="cambiarLimiteProd(20)"
-                                    class="px-2.5 py-1.5 rounded-lg text-xs font-semibold transition"
-                                    style="color: #2d5743;">
-                                20
-                            </button>
                         </div>
                     </div>
                 </div>
 
-                <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
-                    <div class="rounded-2xl px-4 py-3 border" style="background-color: #EEDCA6; border-color: #C59B27;">
-                        <p class="text-[11px] font-semibold uppercase tracking-wider" style="color: #3A5A40;">Último registro</p>
-                        <p id="statUltimoProd" class="text-xl sm:text-2xl font-bold mt-0.5" style="color: #2d5743;">0.00 lb</p>
-                    </div>
-                    <div class="rounded-2xl px-4 py-3 border" style="background-color: #EEDCA6; border-color: #C59B27;">
-                        <p class="text-[11px] font-semibold uppercase tracking-wider" style="color: #3A5A40;">Total en vista</p>
-                        <p id="statTotalProd" class="text-xl sm:text-2xl font-bold mt-0.5" style="color: #2d5743;">0.00 lb</p>
-                    </div>
-                    <div class="rounded-2xl px-4 py-3 border" style="background-color: #EEDCA6; border-color: #C59B27;">
-                        <p class="text-[11px] font-semibold uppercase tracking-wider" style="color: #3A5A40;">Promedio</p>
-                        <p id="statPromedioProd" class="text-xl sm:text-2xl font-bold mt-0.5" style="color: #2d5743;">0.00 lb</p>
-                    </div>
-                    <div class="rounded-2xl px-4 py-3 border" style="background-color: #EEDCA6; border-color: #C59B27;">
-                        <p class="text-[11px] font-semibold uppercase tracking-wider" style="color: #3A5A40;">Pico máximo</p>
-                        <p id="statMaxProd" class="text-xl sm:text-2xl font-bold mt-0.5" style="color: #2d5743;">0.00 lb</p>
-                    </div>
+                <div class="flex items-baseline gap-2">
+                    <span id="statUltimoProd" class="text-4xl font-bold" style="color: #2d5743;">0</span>
+                    <span class="text-xs" style="color: #3A5A40;">lb · Último registro</span>
                 </div>
 
-                <div class="h-80 sm:h-96">
+                <div style="position: relative; width: 100%; height: 280px;">
                     <canvas id="chartProduccionDespalillo"></canvas>
                 </div>
 
@@ -758,90 +554,6 @@
                 </p>
             </div>
 
-            <!-- Fila de 2 Gráficos Grandes -->
-            <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
-
-                <div class="rounded-3xl p-6 sm:p-7 border shadow-sm flex flex-col justify-between space-y-5" style="background-color: #F6EBCB; border-color: #D4C392;">
-                    <div class="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-3">
-                        <div>
-                            <h3 class="text-lg font-bold" style="color: #2d5743;">Balance hoja vs. vena</h3>
-                            <p id="subtituloDona" class="text-xs mt-0.5" style="color: #3A5A40;">Proporción de rendimiento en planta</p>
-                        </div>
-
-                        <div class="flex flex-wrap items-center gap-2">
-                            <div class="inline-flex p-1 rounded-xl border" style="background-color: #EEDCA6; border-color: #C59B27;">
-                                <button type="button" id="btnModoBalance" onclick="cambiarModoDona('balance')"
-                                        class="px-3 py-1.5 rounded-lg text-xs font-semibold transition"
-                                        style="background-color: #2d5743; color: #F6EBCB;">
-                                    Hoja / Vena
-                                </button>
-                                <button type="button" id="btnModoClases" onclick="cambiarModoDona('clases')"
-                                        class="px-3 py-1.5 rounded-lg text-xs font-semibold transition"
-                                        style="color: #2d5743;">
-                                    Por Clase
-                                </button>
-                            </div>
-
-                            <div class="inline-flex p-1 rounded-xl border" style="background-color: #EEDCA6; border-color: #C59B27;">
-                                <button type="button" id="btnVistaDona" onclick="cambiarVistaDona('doughnut')"
-                                        class="px-2.5 py-1.5 rounded-lg text-xs font-semibold transition"
-                                        style="background-color: #2d5743; color: #F6EBCB;">
-                                    Dona
-                                </button>
-                                <button type="button" id="btnVistaBarraDona" onclick="cambiarVistaDona('bar')"
-                                        class="px-2.5 py-1.5 rounded-lg text-xs font-semibold transition"
-                                        style="color: #2d5743;">
-                                    Barras
-                                </button>
-                            </div>
-                        </div>
-                    </div>
-
-                    <div class="relative h-80 flex items-center justify-center">
-                        <canvas id="chartDistribucionDespalillo"></canvas>
-                        <div id="centroDona" class="absolute inset-0 flex flex-col items-center justify-center pointer-events-none">
-                            <span id="porcentajeCentroDona" class="text-3xl font-bold" style="color: #2d5743;">{{ $rendimientoPct }}%</span>
-                            <span id="textoCentroDona" class="text-xs font-medium" style="color: #3A5A40;">Rendimiento</span>
-                        </div>
-                    </div>
-
-                    <div id="leyendaDona" class="pt-4 border-t grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-xs" style="border-color: #D4C392; color: #2d5743;"></div>
-                </div>
-
-                <div class="rounded-3xl p-6 sm:p-7 border shadow-sm flex flex-col justify-between space-y-5" style="background-color: #F6EBCB; border-color: #D4C392;">
-                    <div class="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-3">
-                        <div>
-                            <h3 class="text-lg font-bold" style="color: #2d5743;">Rendimiento por operario</h3>
-                            <p id="subtituloOperarios" class="text-xs mt-0.5" style="color: #3A5A40;">Top 6 por volumen entregado reciente</p>
-                        </div>
-
-                        <div class="inline-flex p-1 rounded-xl border self-start" style="background-color: #EEDCA6; border-color: #C59B27;">
-                            <button type="button" id="btnOpLibras" onclick="cambiarMetricaOperario('libras')"
-                                    class="px-3 py-1.5 rounded-lg text-xs font-semibold transition"
-                                    style="background-color: #2d5743; color: #F6EBCB;">
-                                Libras
-                            </button>
-                            <button type="button" id="btnOpEntregas" onclick="cambiarMetricaOperario('entregas')"
-                                    class="px-3 py-1.5 rounded-lg text-xs font-semibold transition"
-                                    style="color: #2d5743;">
-                                Entregas
-                            </button>
-                        </div>
-                    </div>
-
-                    <div class="h-80 cursor-pointer" onclick="window.location='{{ route('employees.index') }}'" title="Presiona para abrir Empleados">
-                        <canvas id="chartOperariosDespalillo"></canvas>
-                    </div>
-
-                    <div class="pt-4 border-t flex items-center justify-between text-xs" style="border-color: #D4C392; color: #3A5A40;">
-                        <span>Haz clic en el gráfico para abrir el listado de operarios</span>
-                        <span class="font-bold" style="color: #2d5743;">{{ $empCount }} registrados</span>
-                    </div>
-                </div>
-
-            </div>
-
-            <!-- Bitácora rápida (clic directo sobre la tabla) -->
             <div class="rounded-3xl border shadow-sm overflow-hidden" style="background-color: #F6EBCB; border-color: #D4C392;">
                 <div class="p-6 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 border-b" style="border-color: #D4C392;">
                     <div>
@@ -941,7 +653,6 @@
                 </div>
             </div>
 
-            <!-- Pie de página -->
             <div class="pt-2 border-t flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 text-xs" style="border-color: #C59B27; color: #3A5A40;">
                 <span>© {{ date('Y') }} DESPANIC S.A. · Trazabilidad Tabacalera</span>
                 <span>Área 03 · Despalillo</span>
@@ -952,9 +663,6 @@
 
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
     <script>
-        const datosHojaPorClase = {{ \Illuminate\Support\Js::from($hojaPorClase) }};
-        const totalHojaClasesNum = {{ round($totalHojaClases, 2) }};
-
         const seriesDespalillo = {
             entregas:  {{ \Illuminate\Support\Js::from($serieEntregas) }},
             detallado: {{ \Illuminate\Support\Js::from($serieDetallado) }},
@@ -962,45 +670,17 @@
         };
 
         const etiquetasSerie = {
-            entregas:    { titulo: 'Entregas',  color: '#2d5743', fondo: 'rgba(45, 87, 67, 0.22)' },
-            detallado:   { titulo: 'Detallado', color: '#3A5A40', fondo: 'rgba(197, 155, 39, 0.28)' },
-            venas:       { titulo: 'Venas',     color: '#8A5A10', fondo: 'rgba(138, 90, 16, 0.24)' },
-            comparativa: { titulo: 'Comparativa General', color: '#2d5743', fondo: 'rgba(45, 87, 67, 0.18)' }
+            entregas:  { titulo: 'Entregas',  color: '#2d5743', fondo: 'rgba(45, 87, 67, 0.22)' },
+            detallado: { titulo: 'Detallado', color: '#3A5A40', fondo: 'rgba(197, 155, 39, 0.28)' },
+            venas:     { titulo: 'Venas',     color: '#8A5A10', fondo: 'rgba(138, 90, 16, 0.24)' }
         };
 
-        const datosBalance = {
-            hoja: {{ round($totalDetalladoLbs, 2) }},
-            vena: {{ round($totalVenasLbs, 2) }},
-            rendimiento: {{ $rendimientoPct }}
-        };
-
-        const datosClases = {{ \Illuminate\Support\Js::from($distribucionClases) }};
-        const datosOperarios = {{ \Illuminate\Support\Js::from($topOperarios) }};
-
-        let claseHojaActiva = null;
-        let unidadHojaClase = 'lb';
-        let serieActual = 'entregas';
-        let tipoGraficoProd = 'line';
+        let serieActual = seriesDespalillo.entregas.length > 0
+            ? 'entregas'
+            : (seriesDespalillo.detallado.length > 0 ? 'detallado' : (seriesDespalillo.venas.length > 0 ? 'venas' : 'entregas'));
+        let tipoGraficoProd = 'bar';
         let limiteActual = 6;
-        let modoDonaActual = 'balance';
-        let vistaDonaActual = 'doughnut';
-        let metricaOperarioActual = 'libras';
-
-        let chartHojaClase = null;
         let chartProd = null;
-        let chartDona = null;
-        let chartOperarios = null;
-
-        const tooltipEstilo = {
-            backgroundColor: '#2d5743',
-            titleColor: '#EEDCA6',
-            bodyColor: '#F6EBCB',
-            borderColor: '#C59B27',
-            borderWidth: 1,
-            padding: 12,
-            cornerRadius: 12,
-            displayColors: true
-        };
 
         function marcarGrupoBotones(mapa, activo) {
             Object.entries(mapa).forEach(([key, id]) => {
@@ -1016,303 +696,66 @@
             });
         }
 
-        function fmtNumeroCorto(num) {
-            const n = Number(num || 0);
-            return Number.isInteger(n)
-                ? n.toLocaleString('en-US')
-                : n.toLocaleString('en-US', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
-        }
-
-        function fmtLb(num) {
-            return Number(num || 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' lb';
-        }
-
-        function actualizarCentroHojaClase(idx) {
-            const valEl = document.getElementById('centroHojaClaseValor');
-            const lblEl = document.getElementById('centroHojaClaseLabel');
-            if (!valEl || !lblEl) return;
-
-            if (idx === null || !datosHojaPorClase[idx]) {
-                if (unidadHojaClase === 'pct') {
-                    valEl.textContent = totalHojaClasesNum > 0 ? '100%' : '0%';
-                    lblEl.textContent = `${fmtNumeroCorto(totalHojaClasesNum)} lb totales`;
-                } else {
-                    valEl.textContent = fmtNumeroCorto(totalHojaClasesNum);
-                    lblEl.textContent = 'lb de hoja';
-                }
-                return;
-            }
-
-            const item = datosHojaPorClase[idx];
-            const pct = totalHojaClasesNum > 0 ? ((item.libras / totalHojaClasesNum) * 100).toFixed(1) : '0.0';
-
-            if (unidadHojaClase === 'pct') {
-                valEl.textContent = `${pct}%`;
-                lblEl.textContent = `${item.clase} · ${fmtNumeroCorto(item.libras)} lb`;
-            } else {
-                valEl.textContent = fmtNumeroCorto(item.libras);
-                lblEl.textContent = `lb · ${item.clase} (${pct}%)`;
-            }
-        }
-
-        function actualizarEstilosFilasHojaClase(idxResaltado) {
-            document.querySelectorAll('.fila-hoja-clase').forEach(fila => {
-                const i = Number(fila.dataset.index);
-                if (idxResaltado === null) {
-                    fila.style.backgroundColor = '#EEDCA6';
-                    fila.style.borderColor = '#D4C392';
-                    fila.style.opacity = '1';
-                } else if (i === idxResaltado) {
-                    fila.style.backgroundColor = '#EEDCA6';
-                    fila.style.borderColor = '#2d5743';
-                    fila.style.opacity = '1';
-                } else {
-                    fila.style.backgroundColor = '#EEDCA6';
-                    fila.style.borderColor = '#D4C392';
-                    fila.style.opacity = '0.5';
-                }
-            });
-
-            const btnReset = document.getElementById('btnResetHojaClase');
-            if (btnReset) {
-                btnReset.style.display = claseHojaActiva !== null ? 'inline-flex' : 'none';
-            }
-        }
-
-        function renderizarChartHojaPorClase(idxFoco = null) {
-            const canvas = document.getElementById('chartHojaPorClase');
-            if (!canvas || typeof Chart === 'undefined') return;
-            if (chartHojaClase) chartHojaClase.destroy();
-
-            const sinDatos = totalHojaClasesNum <= 0;
-            const labels = sinDatos ? ['Sin registros'] : datosHojaPorClase.map(i => i.clase);
-            const valores = sinDatos ? [1] : datosHojaPorClase.map(i => i.libras);
-
-            const colores = sinDatos
-                ? ['#D4C392']
-                : datosHojaPorClase.map((item, idx) => {
-                    if (idxFoco === null || idxFoco === idx) return item.color;
-                    return item.color + '40';
-                });
-
-            const offsets = sinDatos
-                ? [0]
-                : datosHojaPorClase.map((_, idx) => (idxFoco !== null && idxFoco === idx ? 10 : 0));
-
-            chartHojaClase = new Chart(canvas, {
-                type: 'doughnut',
-                data: {
-                    labels,
-                    datasets: [{
-                        data: valores,
-                        backgroundColor: colores,
-                        borderColor: '#F6EBCB',
-                        borderWidth: 3,
-                        offset: offsets,
-                        hoverOffset: 8
-                    }]
-                },
-                options: {
-                    responsive: true,
-                    maintainAspectRatio: false,
-                    cutout: '72%',
-                    animation: { duration: 450 },
-                    onClick: (_, elements) => {
-                        if (sinDatos) return;
-                        if (elements.length > 0) {
-                            seleccionarHojaClase(elements[0].index);
-                        } else {
-                            seleccionarHojaClase(null);
-                        }
-                    },
-                    onHover: (event, elements) => {
-                        event.native.target.style.cursor = !sinDatos && elements.length > 0 ? 'pointer' : 'default';
-                        if (sinDatos) return;
-                        if (elements.length > 0) {
-                            const i = elements[0].index;
-                            actualizarCentroHojaClase(i);
-                            actualizarEstilosFilasHojaClase(i);
-                        } else {
-                            actualizarCentroHojaClase(claseHojaActiva);
-                            actualizarEstilosFilasHojaClase(claseHojaActiva);
-                        }
-                    },
-                    plugins: {
-                        legend: { display: false },
-                        tooltip: {
-                            ...tooltipEstilo,
-                            enabled: !sinDatos,
-                            callbacks: {
-                                label: ctx => {
-                                    const val = Number(ctx.parsed || 0);
-                                    const pct = totalHojaClasesNum > 0 ? ((val / totalHojaClasesNum) * 100).toFixed(1) : '0.0';
-                                    return ` ${ctx.label}: ${fmtNumeroCorto(val)} lb (${pct}%)`;
-                                }
-                            }
-                        }
-                    }
-                }
-            });
-
-            actualizarCentroHojaClase(idxFoco);
-            actualizarEstilosFilasHojaClase(idxFoco);
-        }
-
-        function previsualizarHojaClase(idx) {
-            if (totalHojaClasesNum <= 0) return;
-            renderizarChartHojaPorClase(idx);
-        }
-
-        function restaurarHojaClase() {
-            if (totalHojaClasesNum <= 0) return;
-            renderizarChartHojaPorClase(claseHojaActiva);
-        }
-
-        function seleccionarHojaClase(idx) {
-            if (idx === null || claseHojaActiva === idx) {
-                claseHojaActiva = null;
-            } else {
-                claseHojaActiva = idx;
-            }
-            renderizarChartHojaPorClase(claseHojaActiva);
-        }
-
-        function cambiarUnidadHojaClase(unidad) {
-            unidadHojaClase = unidad;
-            marcarGrupoBotones({ lb: 'btnUnidadLb', pct: 'btnUnidadPct' }, unidad);
-            document.querySelectorAll('.valor-hoja-clase').forEach(el => {
-                el.textContent = unidad === 'pct' ? el.dataset.pct : el.dataset.lb;
-            });
-            actualizarCentroHojaClase(claseHojaActiva);
-        }
-
         function renderizarChartProduccion() {
             const canvas = document.getElementById('chartProduccionDespalillo');
             if (!canvas || typeof Chart === 'undefined') return;
             if (chartProd) chartProd.destroy();
 
-            const cfg = etiquetasSerie[serieActual];
-            document.getElementById('subtituloProduccion').textContent = `Flujo reciente de libras · ${cfg.titulo} (últimos ${limiteActual})`;
+            const cfg = etiquetasSerie[serieActual] || etiquetasSerie.entregas;
+            const lista = (seriesDespalillo[serieActual] || []).slice(0, limiteActual).reverse();
+            const labels = lista.length > 0 ? lista.map(i => i.fecha) : ['Sin datos'];
+            const valores = lista.length > 0 ? lista.map(i => Number(i.valor || 0)) : [0];
+            const ultimo = lista.length > 0 ? lista[lista.length - 1] : null;
 
-            let labels = [];
-            let datasets = [];
-            let valoresStats = [];
-            let textoDetalle = 'Sin registros recientes en esta categoría.';
-
-            if (serieActual === 'comparativa') {
-                const ent = (seriesDespalillo.entregas || []).slice(0, limiteActual).reverse();
-                const det = (seriesDespalillo.detallado || []).slice(0, limiteActual).reverse();
-                const ven = (seriesDespalillo.venas || []).slice(0, limiteActual).reverse();
-
-                const maxLen = Math.max(ent.length, det.length, ven.length);
-                const refBase = ent.length === maxLen ? ent : (det.length === maxLen ? det : ven);
-                labels = refBase.map((item, idx) => item?.fecha || `#${idx + 1}`);
-
-                const mapVal = (arr) => Array.from({ length: maxLen }, (_, i) => arr[i]?.valor ?? 0);
-                const dEnt = mapVal(ent);
-                const dDet = mapVal(det);
-                const dVen = mapVal(ven);
-
-                valoresStats = [...dEnt, ...dDet, ...dVen].filter(v => v > 0);
-                textoDetalle = `Comparando ${ent.length} entregas, ${det.length} registros detallados y ${ven.length} registros de vena.`;
-
-                datasets = [
-                    {
-                        label: 'Entregas (lb)',
-                        data: dEnt,
-                        borderColor: '#2d5743',
-                        backgroundColor: tipoGraficoProd === 'bar' ? 'rgba(45, 87, 67, 0.85)' : 'rgba(45, 87, 67, 0.16)',
-                        pointBackgroundColor: '#2d5743',
-                        pointRadius: 4,
-                        borderWidth: 2.5,
-                        borderRadius: 6,
-                        fill: tipoGraficoProd === 'line',
-                        tension: 0.3
-                    },
-                    {
-                        label: 'Detallado (lb)',
-                        data: dDet,
-                        borderColor: '#C59B27',
-                        backgroundColor: tipoGraficoProd === 'bar' ? 'rgba(197, 155, 39, 0.85)' : 'rgba(197, 155, 39, 0.18)',
-                        pointBackgroundColor: '#C59B27',
-                        pointRadius: 4,
-                        borderWidth: 2.5,
-                        borderRadius: 6,
-                        fill: tipoGraficoProd === 'line',
-                        tension: 0.3
-                    },
-                    {
-                        label: 'Venas (lb)',
-                        data: dVen,
-                        borderColor: '#8A5A10',
-                        backgroundColor: tipoGraficoProd === 'bar' ? 'rgba(138, 90, 16, 0.8)' : 'rgba(138, 90, 16, 0.14)',
-                        pointBackgroundColor: '#8A5A10',
-                        pointRadius: 4,
-                        borderWidth: 2.5,
-                        borderRadius: 6,
-                        fill: tipoGraficoProd === 'line',
-                        tension: 0.3
-                    }
-                ];
-            } else {
-                const lista = (seriesDespalillo[serieActual] || []).slice(0, limiteActual).reverse();
-                labels = lista.map(i => i.fecha);
-                valoresStats = lista.map(i => Number(i.valor || 0));
-                const ultimo = lista.length > 0 ? lista[lista.length - 1] : null;
-                textoDetalle = ultimo ? ultimo.detalle : `Sin registros de ${cfg.titulo.toLowerCase()} todavía.`;
-
-                datasets = [{
-                    label: `${cfg.titulo} (lb)`,
-                    data: valoresStats,
-                    borderColor: cfg.color,
-                    backgroundColor: tipoGraficoProd === 'bar' ? 'rgba(45, 87, 67, 0.82)' : cfg.fondo,
-                    hoverBackgroundColor: '#C59B27',
-                    pointBackgroundColor: '#C59B27',
-                    pointBorderColor: '#2d5743',
-                    pointRadius: 5,
-                    pointHoverRadius: 7,
-                    borderWidth: 2.8,
-                    borderRadius: 8,
-                    fill: tipoGraficoProd === 'line',
-                    tension: 0.3
-                }];
-            }
-
-            const total = valoresStats.reduce((a, b) => a + b, 0);
-            const prom = valoresStats.length > 0 ? total / valoresStats.length : 0;
-            const maxVal = valoresStats.length > 0 ? Math.max(...valoresStats) : 0;
-            const ultimoVal = valoresStats.length > 0 ? valoresStats[valoresStats.length - 1] : 0;
-
-            document.getElementById('statUltimoProd').textContent = fmtLb(ultimoVal);
-            document.getElementById('statTotalProd').textContent = fmtLb(total);
-            document.getElementById('statPromedioProd').textContent = fmtLb(prom);
-            document.getElementById('statMaxProd').textContent = fmtLb(maxVal);
-            document.getElementById('detalleUltimaProd').textContent = textoDetalle;
+            document.getElementById('subtituloProduccion').textContent = `Flujo reciente de libras · ${cfg.titulo}`;
+            document.getElementById('statUltimoProd').textContent = ultimo
+                ? Number(ultimo.valor).toLocaleString('en-US', { maximumFractionDigits: 2 })
+                : '0';
+            document.getElementById('detalleUltimaProd').textContent = ultimo
+                ? ultimo.detalle
+                : `Sin registros de ${cfg.titulo.toLowerCase()} todavía.`;
 
             chartProd = new Chart(canvas, {
                 type: tipoGraficoProd,
-                data: { labels, datasets },
+                data: {
+                    labels,
+                    datasets: [{
+                        label: `${cfg.titulo} (lb)`,
+                        data: valores,
+                        borderColor: cfg.color,
+                        backgroundColor: tipoGraficoProd === 'bar' ? 'rgba(45, 87, 67, 0.85)' : cfg.fondo,
+                        hoverBackgroundColor: '#C59B27',
+                        pointBackgroundColor: '#C59B27',
+                        pointBorderColor: '#2d5743',
+                        pointRadius: 5,
+                        borderWidth: 2,
+                        borderRadius: 8,
+                        fill: tipoGraficoProd === 'line',
+                        tension: 0.25,
+                        maxBarThickness: 44
+                    }]
+                },
                 options: {
                     responsive: true,
                     maintainAspectRatio: false,
-                    interaction: { mode: 'index', intersect: false },
-                    animation: { duration: 600 },
                     plugins: {
-                        legend: {
-                            display: serieActual === 'comparativa',
-                            position: 'top',
-                            labels: { color: '#2d5743', font: { size: 12, weight: '600' }, usePointStyle: true, padding: 16 }
-                        },
+                        legend: { display: false },
                         tooltip: {
-                            ...tooltipEstilo,
+                            backgroundColor: '#2d5743',
+                            titleColor: '#EEDCA6',
+                            bodyColor: '#F6EBCB',
+                            borderColor: '#C59B27',
+                            borderWidth: 1,
+                            padding: 10,
+                            cornerRadius: 10,
                             callbacks: {
-                                label: ctx => ` ${ctx.dataset.label}: ${Number(ctx.parsed.y || 0).toFixed(2)} lb`
+                                label: ctx => ` ${Number(ctx.parsed.y || 0).toFixed(2)} lb`
                             }
                         }
                     },
                     scales: {
-                        x: { grid: { display: false }, ticks: { color: '#3A5A40', font: { size: 12 } } },
-                        y: { beginAtZero: true, grid: { color: '#D4C392' }, ticks: { color: '#3A5A40', font: { size: 12 }, callback: v => v + ' lb' } }
+                        x: { grid: { display: false }, ticks: { color: '#3A5A40', font: { size: 11 } } },
+                        y: { beginAtZero: true, grid: { color: '#D4C392' }, ticks: { color: '#3A5A40', font: { size: 11 }, callback: v => v + ' lb' } }
                     }
                 }
             });
@@ -1320,213 +763,20 @@
 
         function cambiarSerieProd(nuevaSerie) {
             serieActual = nuevaSerie;
-            marcarGrupoBotones({
-                entregas: 'btnSerieEntregas',
-                detallado: 'btnSerieDetallado',
-                venas: 'btnSerieVenas',
-                comparativa: 'btnSerieComparativa'
-            }, nuevaSerie);
+            marcarGrupoBotones({ entregas: 'btnSerieEntregas', detallado: 'btnSerieDetallado', venas: 'btnSerieVenas' }, nuevaSerie);
             renderizarChartProduccion();
         }
 
         function cambiarTipoGraficoProd(tipo) {
             tipoGraficoProd = tipo;
-            marcarGrupoBotones({ line: 'btnTipoLine', bar: 'btnTipoBar' }, tipo);
+            marcarGrupoBotones({ bar: 'btnTipoBar', line: 'btnTipoLine' }, tipo);
             renderizarChartProduccion();
         }
 
         function cambiarLimiteProd(lim) {
             limiteActual = lim;
-            marcarGrupoBotones({ '6': 'btnLim6', '12': 'btnLim12', '20': 'btnLim20' }, lim);
+            marcarGrupoBotones({ '6': 'btnLim6', '12': 'btnLim12' }, lim);
             renderizarChartProduccion();
-        }
-
-        function renderizarChartDona() {
-            const canvas = document.getElementById('chartDistribucionDespalillo');
-            if (!canvas || typeof Chart === 'undefined') return;
-            if (chartDona) chartDona.destroy();
-
-            const paleta = ['#2d5743', '#C59B27', '#4F775C', '#8A5A10', '#6B8E78', '#B69546'];
-            const leyendaEl = document.getElementById('leyendaDona');
-            const centroEl = document.getElementById('centroDona');
-
-            let labels = [];
-            let valores = [];
-            let colores = [];
-            let sinDatos = false;
-
-            if (modoDonaActual === 'balance') {
-                document.getElementById('subtituloDona').textContent = 'Proporción de rendimiento en planta';
-                const total = datosBalance.hoja + datosBalance.vena;
-                sinDatos = total === 0;
-                labels = ['Hoja detallada', 'Vena extraída'];
-                valores = sinDatos ? [1] : [datosBalance.hoja, datosBalance.vena];
-                colores = sinDatos ? ['#D4C392'] : ['#2d5743', '#C59B27'];
-
-                document.getElementById('porcentajeCentroDona').textContent = `${datosBalance.rendimiento}%`;
-                document.getElementById('textoCentroDona').textContent = 'Rendimiento';
-
-                leyendaEl.innerHTML = `
-                    <div class="flex items-center justify-between px-3 py-2 rounded-xl" style="background-color:#EEDCA6;">
-                        <span class="inline-flex items-center gap-2"><span class="w-2.5 h-2.5 rounded-full" style="background-color:#2d5743;"></span><span>Hoja detallada</span></span>
-                        <span class="font-bold">${datosBalance.hoja.toFixed(2)} lb</span>
-                    </div>
-                    <div class="flex items-center justify-between px-3 py-2 rounded-xl" style="background-color:#EEDCA6;">
-                        <span class="inline-flex items-center gap-2"><span class="w-2.5 h-2.5 rounded-full" style="background-color:#C59B27;"></span><span>Vena extraída</span></span>
-                        <span class="font-bold">${datosBalance.vena.toFixed(2)} lb</span>
-                    </div>
-                `;
-            } else {
-                document.getElementById('subtituloDona').textContent = 'Volumen por clase de tabaco';
-                sinDatos = datosClases.length === 0;
-                labels = sinDatos ? ['Sin datos'] : datosClases.map(c => c.clase);
-                valores = sinDatos ? [1] : datosClases.map(c => c.total);
-                colores = sinDatos ? ['#D4C392'] : datosClases.map((_, i) => paleta[i % paleta.length]);
-
-                document.getElementById('porcentajeCentroDona').textContent = datosClases.length;
-                document.getElementById('textoCentroDona').textContent = datosClases.length === 1 ? 'Clase activa' : 'Clases activas';
-
-                leyendaEl.innerHTML = !sinDatos
-                    ? datosClases.slice(0, 4).map((c, i) => `
-                        <div class="flex items-center justify-between px-3 py-2 rounded-xl" style="background-color:#EEDCA6;">
-                            <span class="inline-flex items-center gap-2 truncate pr-2">
-                                <span class="w-2.5 h-2.5 rounded-full shrink-0" style="background-color:${paleta[i % paleta.length]};"></span>
-                                <span class="truncate">${c.clase}</span>
-                            </span>
-                            <span class="font-bold shrink-0">${Number(c.total).toFixed(1)} lb</span>
-                        </div>
-                    `).join('')
-                    : `<p class="col-span-2 text-center text-xs py-2" style="color:#8A7430;">Sin volúmenes clasificados aún.</p>`;
-            }
-
-            centroEl.style.display = vistaDonaActual === 'doughnut' ? 'flex' : 'none';
-
-            const opcionesBase = {
-                responsive: true,
-                maintainAspectRatio: false,
-                animation: { duration: 600 },
-                plugins: {
-                    legend: { display: false },
-                    tooltip: {
-                        ...tooltipEstilo,
-                        enabled: !sinDatos,
-                        callbacks: {
-                            label: ctx => {
-                                const val = vistaDonaActual === 'bar' ? ctx.parsed.y : ctx.parsed;
-                                return ` ${ctx.label}: ${Number(val || 0).toFixed(2)} lb`;
-                            }
-                        }
-                    }
-                }
-            };
-
-            if (vistaDonaActual === 'doughnut') {
-                opcionesBase.cutout = '65%';
-            } else {
-                opcionesBase.scales = {
-                    x: { grid: { display: false }, ticks: { color: '#3A5A40', font: { size: 12 } } },
-                    y: { beginAtZero: true, grid: { color: '#D4C392' }, ticks: { color: '#3A5A40', font: { size: 12 }, callback: v => v + ' lb' } }
-                };
-            }
-
-            chartDona = new Chart(canvas, {
-                type: vistaDonaActual,
-                data: {
-                    labels,
-                    datasets: [{
-                        label: 'Libras',
-                        data: valores,
-                        backgroundColor: colores,
-                        borderColor: vistaDonaActual === 'doughnut' ? '#F6EBCB' : colores,
-                        borderWidth: vistaDonaActual === 'doughnut' ? 4 : 1,
-                        borderRadius: vistaDonaActual === 'bar' ? 10 : 0,
-                        hoverOffset: vistaDonaActual === 'doughnut' ? 8 : 0
-                    }]
-                },
-                options: opcionesBase
-            });
-        }
-
-        function cambiarModoDona(modo) {
-            modoDonaActual = modo;
-            marcarGrupoBotones({ balance: 'btnModoBalance', clases: 'btnModoClases' }, modo);
-            renderizarChartDona();
-        }
-
-        function cambiarVistaDona(vista) {
-            vistaDonaActual = vista;
-            marcarGrupoBotones({ doughnut: 'btnVistaDona', bar: 'btnVistaBarraDona' }, vista);
-            renderizarChartDona();
-        }
-
-        function renderizarChartOperarios() {
-            const canvas = document.getElementById('chartOperariosDespalillo');
-            if (!canvas || typeof Chart === 'undefined') return;
-            if (chartOperarios) chartOperarios.destroy();
-
-            const hayDatos = datosOperarios.length > 0;
-            const esLibras = metricaOperarioActual === 'libras';
-
-            document.getElementById('subtituloOperarios').textContent = esLibras
-                ? 'Top 6 por volumen entregado reciente (lb)'
-                : 'Top 6 por cantidad de entregas registradas';
-
-            const labels = hayDatos ? datosOperarios.map(o => o.nombre) : ['Sin entregas aún'];
-            const valores = hayDatos ? datosOperarios.map(o => esLibras ? o.libras : o.entregas) : [0];
-
-            chartOperarios = new Chart(canvas, {
-                type: 'bar',
-                data: {
-                    labels,
-                    datasets: [{
-                        label: esLibras ? 'Libras entregadas' : 'Entregas',
-                        data: valores,
-                        backgroundColor: hayDatos ? ['#2d5743', '#3A5A40', '#4F775C', '#C59B27', '#A58122', '#8A5A10'] : ['#D4C392'],
-                        hoverBackgroundColor: '#C59B27',
-                        borderRadius: 10,
-                        barThickness: 26
-                    }]
-                },
-                options: {
-                    indexAxis: 'y',
-                    responsive: true,
-                    maintainAspectRatio: false,
-                    animation: { duration: 600 },
-                    plugins: {
-                        legend: { display: false },
-                        tooltip: {
-                            ...tooltipEstilo,
-                            enabled: hayDatos,
-                            callbacks: {
-                                label: ctx => esLibras
-                                    ? ` ${Number(ctx.parsed.x || 0).toFixed(2)} lb entregadas`
-                                    : ` ${ctx.parsed.x} entrega(s)`
-                            }
-                        }
-                    },
-                    scales: {
-                        x: {
-                            beginAtZero: true,
-                            grid: { color: '#D4C392' },
-                            ticks: {
-                                color: '#3A5A40',
-                                font: { size: 12 },
-                                callback: v => esLibras ? v + ' lb' : v
-                            }
-                        },
-                        y: {
-                            grid: { display: false },
-                            ticks: { color: '#2d5743', font: { size: 12, weight: '600' } }
-                        }
-                    }
-                }
-            });
-        }
-
-        function cambiarMetricaOperario(metrica) {
-            metricaOperarioActual = metrica;
-            marcarGrupoBotones({ libras: 'btnOpLibras', entregas: 'btnOpEntregas' }, metrica);
-            renderizarChartOperarios();
         }
 
         function cambiarTabBitacora(tab) {
@@ -1543,11 +793,17 @@
             }
         }
 
-        document.addEventListener('DOMContentLoaded', () => {
-            renderizarChartHojaPorClase();
+        function iniciarDespalilloChart() {
+            marcarGrupoBotones({ entregas: 'btnSerieEntregas', detallado: 'btnSerieDetallado', venas: 'btnSerieVenas' }, serieActual);
+            marcarGrupoBotones({ bar: 'btnTipoBar', line: 'btnTipoLine' }, tipoGraficoProd);
+            marcarGrupoBotones({ '6': 'btnLim6', '12': 'btnLim12' }, limiteActual);
             renderizarChartProduccion();
-            renderizarChartDona();
-            renderizarChartOperarios();
-        });
+        }
+
+        if (document.readyState === 'loading') {
+            document.addEventListener('DOMContentLoaded', iniciarDespalilloChart);
+        } else {
+            iniciarDespalilloChart();
+        }
     </script>
 </x-app-layout>

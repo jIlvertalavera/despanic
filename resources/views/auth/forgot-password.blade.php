@@ -262,7 +262,7 @@
                 </svg>
             </div>
 
-            <h2 class="card-title">Acceso Bloqueado / Recuperación de Clave</h2>
+            <h2 class="card-title">Recuperación de Contraseña</h2>
 
             <p class="card-message">
                 ⚠️ No es posible restablecer tu contraseña de forma automática. Por favor, solicita asistencia directa al Desarrollador / Administrador del Sistema para habilitar tu usuario nuevamente.
@@ -275,13 +275,13 @@
                         <svg class="icon-mail" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z"></path>
                         </svg>
-                        soporte.sistema@despanic.com
+                        desarrolladores2026@gmail.com
                     </a>
                     <a href="tel:+50588888888" class="contact-item">
                         <svg class="icon-phone" fill="currentColor" viewBox="0 0 24 24">
                             <path d="M2 5.5A3.5 3.5 0 015.5 2h2.05a2 2 0 011.96 1.58l.4 1.98a2 2 0 01-.48 1.83l-1.6 1.6a14.05 14.05 0 006.58 6.58l1.6-1.6a2 2 0 011.83-.48l1.98.4a2 2 0 011.58 1.96v2.05A3.5 3.5 0 0118.5 22h-1c-8.56 0-15.5-6.94-15.5-15.5v-1z"/>
                         </svg>
-                        +505 8888-8888
+                        +505 84116015
                     </a>
                 </div>
             </div>
@@ -291,7 +291,7 @@
             <svg fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2.5">
                 <path stroke-linecap="round" stroke-linejoin="round" d="M10 19l-7-7m0 0l7-7m-7 7h18"></path>
             </svg>
-            Volver al Inicio
+            Volver al inicio de sesión
         </a>
 
         <div class="footer">

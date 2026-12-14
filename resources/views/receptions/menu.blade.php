@@ -1,24 +1,90 @@
 <x-app-layout>
     @php
-        $totalLotes = \Illuminate\Support\Facades\Schema::hasTable('lots_receptions')
-            ? \Illuminate\Support\Facades\DB::table('lots_receptions')->count()
+        $hasLots = \Illuminate\Support\Facades\Schema::hasTable('lots_receptions');
+        $hasDetails = \Illuminate\Support\Facades\Schema::hasTable('lots_details');
+
+        $totalLotes = $hasLots ? (int) \Illuminate\Support\Facades\DB::table('lots_receptions')->count() : 0;
+        $lotsRows = $hasLots ? \Illuminate\Support\Facades\DB::table('lots_receptions')->orderByDesc('id')->limit(120)->get() : collect();
+
+        $detectarColNumRec = function (string $tabla, $rows, array $prioritarias): ?string {
+            if ($rows->isEmpty()) {
+                return null;
+            }
+            $cols = \Illuminate\Support\Facades\Schema::getColumnListing($tabla);
+            $excluidas = ['id', 'created_at', 'updated_at', 'deleted_at'];
+
+            foreach ($prioritarias as $p) {
+                if (in_array($p, $cols, true) && $rows->contains(fn ($r) => isset($r->$p) && is_numeric($r->$p) && (float) $r->$p > 0)) {
+                    return $p;
+                }
+            }
+
+            foreach ($cols as $col) {
+                $low = strtolower($col);
+                if (in_array($low, $excluidas, true) || str_ends_with($low, '_id')) {
+                    continue;
+                }
+                if ($rows->contains(fn ($r) => isset($r->$col) && is_numeric($r->$col) && (float) $r->$col > 0)) {
+                    return $col;
+                }
+            }
+
+            return null;
+        };
+
+        $colPesoRec = $hasLots
+            ? $detectarColNumRec('lots_receptions', $lotsRows, ['pounds_received', 'weight', 'pounds', 'total_pounds', 'initial_weight', 'net_weight', 'quantity', 'libras', 'peso'])
+            : null;
+
+        $totalLibras = ($hasLots && $colPesoRec)
+            ? (float) \Illuminate\Support\Facades\DB::table('lots_receptions')->sum($colPesoRec)
+            : 0.0;
+
+        $proveedoresCount = ($hasLots && \Illuminate\Support\Facades\Schema::hasColumn('lots_receptions', 'producer'))
+            ? (int) \Illuminate\Support\Facades\DB::table('lots_receptions')->whereNotNull('producer')->distinct()->count('producer')
             : 0;
 
-        $totalLibras = \Illuminate\Support\Facades\Schema::hasTable('lots_receptions')
-            ? (float) \Illuminate\Support\Facades\DB::table('lots_receptions')->sum('pounds_received')
-            : 0;
+        $detallesCount = $hasDetails ? (int) \Illuminate\Support\Facades\DB::table('lots_details')->count() : 0;
+        $pendientesCount = max(0, $totalLotes - $detallesCount);
 
-        $proveedoresCount = (\Illuminate\Support\Facades\Schema::hasTable('lots_receptions') && \Illuminate\Support\Facades\Schema::hasColumn('lots_receptions', 'producer'))
-            ? \Illuminate\Support\Facades\DB::table('lots_receptions')->whereNotNull('producer')->distinct()->count('producer')
-            : 0;
+        $ultimosLotes = $lotsRows->take(5);
 
-        $pendientesCount = \Illuminate\Support\Facades\Schema::hasTable('lots_details')
-            ? max(0, $totalLotes - \Illuminate\Support\Facades\DB::table('lots_details')->count())
-            : 0;
+        $seriePorLote = $lotsRows->map(function ($l) use ($colPesoRec) {
+            $codigo = $l->code ?? $l->lot_code ?? ('LOT-' . str_pad($l->id, 3, '0', STR_PAD_LEFT));
+            $peso = ($colPesoRec && isset($l->$colPesoRec) && is_numeric($l->$colPesoRec)) ? (float) $l->$colPesoRec : 0.0;
+            $prov = $l->producer ?? $l->supplier ?? 'Sin proveedor';
+            $fechaRaw = $l->date ?? $l->created_at ?? now();
+            try {
+                $fechaFmt = \Carbon\Carbon::parse($fechaRaw)->format('d/m/Y');
+            } catch (\Throwable $e) {
+                $fechaFmt = now()->format('d/m/Y');
+            }
+            return [
+                'etiqueta' => (string) $codigo,
+                'valor'    => round($peso, 2),
+                'detalle'  => $fechaFmt . ' · ' . $codigo . ' · ' . $prov . ' · ' . number_format($peso, 2) . ' lb',
+            ];
+        })->values();
 
-        $ultimosLotes = \Illuminate\Support\Facades\Schema::hasTable('lots_receptions')
-            ? \Illuminate\Support\Facades\DB::table('lots_receptions')->orderByDesc('id')->limit(5)->get()
-            : collect();
+        $seriePorProveedor = $lotsRows
+            ->groupBy(fn ($l) => trim((string) ($l->producer ?? $l->supplier ?? 'Sin proveedor')) ?: 'Sin proveedor')
+            ->map(function ($items, $prov) use ($colPesoRec) {
+                $suma = $items->sum(fn ($l) => ($colPesoRec && isset($l->$colPesoRec) && is_numeric($l->$colPesoRec)) ? (float) $l->$colPesoRec : 0.0);
+                return [
+                    'etiqueta' => $prov,
+                    'valor'    => round($suma, 2),
+                    'detalle'  => $prov . ' · ' . $items->count() . ' lote(s) · ' . number_format($suma, 2) . ' lb',
+                ];
+            })
+            ->sortByDesc('valor')
+            ->values();
+
+        $serieResumenRec = collect([
+            ['etiqueta' => 'Lotes recibidos', 'valor' => $totalLotes, 'detalle' => 'Total de lotes registrados: ' . $totalLotes],
+            ['etiqueta' => 'Con detalle', 'valor' => $detallesCount, 'detalle' => 'Lotes con detalle registrado: ' . $detallesCount],
+            ['etiqueta' => 'Pendientes', 'valor' => $pendientesCount, 'detalle' => 'Lotes pendientes de detalle: ' . $pendientesCount],
+            ['etiqueta' => 'Proveedores', 'valor' => $proveedoresCount, 'detalle' => 'Proveedores distintos: ' . $proveedoresCount],
+        ]);
     @endphp
 
     <div class="py-8 px-6 sm:px-8 min-h-screen" style="background-color: #EDE0B8;">
@@ -216,6 +282,81 @@
                 </div>
             </div>
 
+            <div class="rounded-3xl p-6 sm:p-7 border shadow-sm space-y-5" style="background-color: #F6EBCB; border-color: #D4C392;">
+                <div class="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-4">
+                    <div>
+                        <h3 class="text-lg font-bold flex items-center gap-2" style="color: #2d5743;">
+                            <svg class="w-5 h-5" style="color: #C59B27;" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"></path>
+                            </svg>
+                            <span>Materia prima recibida en planta</span>
+                        </h3>
+                        <p id="subtituloChartRec" class="text-xs mt-0.5" style="color: #3A5A40;">
+                            Libras recibidas por lote
+                        </p>
+                    </div>
+
+                    <div class="flex flex-wrap items-center gap-2.5">
+                        <div class="inline-flex p-1 rounded-xl border" style="background-color: #EEDCA6; border-color: #C59B27;">
+                            <button type="button" id="btnRecLotes" onclick="cambiarSerieRec('lotes')"
+                                    class="px-3 py-1.5 rounded-lg text-xs font-semibold transition"
+                                    style="background-color: #2d5743; color: #F6EBCB;">
+                                Por lote
+                            </button>
+                            <button type="button" id="btnRecProv" onclick="cambiarSerieRec('proveedores')"
+                                    class="px-3 py-1.5 rounded-lg text-xs font-semibold transition"
+                                    style="color: #2d5743;">
+                                Proveedores
+                            </button>
+                            <button type="button" id="btnRecResumen" onclick="cambiarSerieRec('resumen')"
+                                    class="px-3 py-1.5 rounded-lg text-xs font-semibold transition"
+                                    style="color: #2d5743;">
+                                Resumen
+                            </button>
+                        </div>
+
+                        <div class="inline-flex p-1 rounded-xl border" style="background-color: #EEDCA6; border-color: #C59B27;">
+                            <button type="button" id="btnRecBar" onclick="cambiarTipoRec('bar')"
+                                    class="px-3 py-1.5 rounded-lg text-xs font-semibold transition"
+                                    style="background-color: #2d5743; color: #F6EBCB;">
+                                Barras
+                            </button>
+                            <button type="button" id="btnRecLine" onclick="cambiarTipoRec('line')"
+                                    class="px-3 py-1.5 rounded-lg text-xs font-semibold transition"
+                                    style="color: #2d5743;">
+                                Línea
+                            </button>
+                        </div>
+
+                        <div class="inline-flex p-1 rounded-xl border" style="background-color: #EEDCA6; border-color: #C59B27;">
+                            <button type="button" id="btnRecLim6" onclick="cambiarLimiteRec(6)"
+                                    class="px-2.5 py-1.5 rounded-lg text-xs font-semibold transition"
+                                    style="background-color: #2d5743; color: #F6EBCB;">
+                                6
+                            </button>
+                            <button type="button" id="btnRecLim12" onclick="cambiarLimiteRec(12)"
+                                    class="px-2.5 py-1.5 rounded-lg text-xs font-semibold transition"
+                                    style="color: #2d5743;">
+                                12
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="flex items-baseline gap-2">
+                    <span id="ultimoValorRec" class="text-4xl font-bold" style="color: #2d5743;">0</span>
+                    <span id="unidadValorRec" class="text-xs" style="color: #3A5A40;">lb · Último registro</span>
+                </div>
+
+                <div style="position: relative; width: 100%; height: 280px;">
+                    <canvas id="chartRecepcionLotes"></canvas>
+                </div>
+
+                <p id="detalleUltimoRec" class="pt-3 border-t text-xs" style="border-color: #D4C392; color: #3A5A40;">
+                    Sin lotes registrados todavía.
+                </p>
+            </div>
+
             <div class="rounded-3xl border shadow-sm overflow-hidden" style="background-color: #F6EBCB; border-color: #D4C392;">
                 <div class="p-6 flex items-center justify-between gap-4 border-b" style="border-color: #D4C392;">
                     <div>
@@ -258,7 +399,7 @@
                                         {{ $lote->producer ?? $lote->supplier ?? 'Proveedor registrado' }}
                                     </td>
                                     <td class="py-4 px-6 font-bold text-sm" style="color: #2d5743;">
-                                        {{ number_format((float) ($lote->pounds_received ?? 0), 0, '.', ',') }}
+                                        {{ number_format((float) ($colPesoRec ? ($lote->$colPesoRec ?? 0) : ($lote->pounds_received ?? 0)), 0, '.', ',') }}
                                         <span class="text-xs font-normal" style="color: #8A7430;">lb</span>
                                     </td>
                                     <td class="py-4 px-6">
@@ -286,21 +427,156 @@
                 </div>
             </div>
 
-            <div class="rounded-2xl p-5 border flex items-center gap-4" style="background-color: #F6EBCB; border-color: #D4C392;">
-                <div class="w-10 h-10 rounded-xl flex items-center justify-center shrink-0"
-                     style="background-color: #2d5743; color: #F6EBCB;">
-                    <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path>
-                    </svg>
-                </div>
-                <div class="text-xs">
-                    <p class="font-bold" style="color: #2d5743;">Un buen registro es el inicio de una buena producción.</p>
-                    <p class="mt-0.5" style="color: #3A5A40;">
-                        Registra primero la recepción del lote y verifica después sus características antes de continuar hacia Pilones y Fermentación.
-                    </p>
-                </div>
+            <div class="pt-2 border-t flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 text-xs" style="border-color: #C59B27; color: #3A5A40;">
+                <span>© {{ date('Y') }} DESPANIC S.A. · Trazabilidad Tabacalera</span>
+                <span>Área 01 · Recepción</span>
             </div>
 
         </div>
     </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+    <script>
+        (function () {
+            const seriesRec = {
+                lotes: {
+                    titulo: 'Libras recibidas por lote',
+                    unidad: 'lb',
+                    invertir: true,
+                    datos: @json($seriePorLote)
+                },
+                proveedores: {
+                    titulo: 'Libras acumuladas por proveedor',
+                    unidad: 'lb',
+                    invertir: false,
+                    datos: @json($seriePorProveedor)
+                },
+                resumen: {
+                    titulo: 'Resumen general de recepción',
+                    unidad: 'reg.',
+                    invertir: false,
+                    datos: @json($serieResumenRec)
+                }
+            };
+
+            const tienePositivos = (lista) => Array.isArray(lista) && lista.some(i => Number(i.valor || 0) > 0);
+
+            let serieActual = tienePositivos(seriesRec.lotes.datos)
+                ? 'lotes'
+                : (tienePositivos(seriesRec.proveedores.datos) ? 'proveedores' : 'resumen');
+            let tipoActual = 'bar';
+            let limiteActual = 6;
+            let instanciaChart = null;
+
+            function marcarGrupo(mapa, activo) {
+                Object.entries(mapa).forEach(([clave, id]) => {
+                    const btn = document.getElementById(id);
+                    if (!btn) return;
+                    btn.style.backgroundColor = clave === String(activo) ? '#2d5743' : 'transparent';
+                    btn.style.color = clave === String(activo) ? '#F6EBCB' : '#2d5743';
+                });
+            }
+
+            function renderizar() {
+                const serie = seriesRec[serieActual] || seriesRec.resumen;
+                let datos = Array.isArray(serie.datos) ? serie.datos.slice(0, limiteActual) : [];
+                if (serie.invertir) {
+                    datos = datos.slice().reverse();
+                }
+
+                const ultimo = datos.length > 0 ? datos[datos.length - 1] : null;
+                document.getElementById('subtituloChartRec').textContent = serie.titulo;
+                document.getElementById('ultimoValorRec').textContent = ultimo
+                    ? Number(ultimo.valor || 0).toLocaleString('en-US', { maximumFractionDigits: 2 })
+                    : '0';
+                document.getElementById('unidadValorRec').textContent = `${serie.unidad} · ${serieActual === 'lotes' ? 'Último lote' : 'Referencia'}`;
+                document.getElementById('detalleUltimoRec').textContent = ultimo
+                    ? ultimo.detalle
+                    : 'Sin datos disponibles en recepción.';
+
+                const canvas = document.getElementById('chartRecepcionLotes');
+                if (!canvas || typeof window.Chart === 'undefined') return;
+                if (instanciaChart) instanciaChart.destroy();
+
+                const labels = datos.length > 0 ? datos.map(d => d.etiqueta) : ['Sin registros'];
+                const values = datos.length > 0 ? datos.map(d => Number(d.valor || 0)) : [0];
+
+                instanciaChart = new window.Chart(canvas.getContext('2d'), {
+                    type: tipoActual,
+                    data: {
+                        labels: labels,
+                        datasets: [{
+                            label: `${serie.titulo} (${serie.unidad})`,
+                            data: values,
+                            backgroundColor: tipoActual === 'bar' ? 'rgba(45, 87, 67, 0.85)' : 'rgba(197, 155, 39, 0.25)',
+                            hoverBackgroundColor: '#C59B27',
+                            borderColor: '#2d5743',
+                            pointBackgroundColor: '#C59B27',
+                            pointBorderColor: '#2d5743',
+                            pointRadius: 5,
+                            borderWidth: 2,
+                            borderRadius: 8,
+                            fill: tipoActual === 'line',
+                            tension: 0.25,
+                            maxBarThickness: 46
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        plugins: {
+                            legend: { display: false },
+                            tooltip: {
+                                backgroundColor: '#2d5743',
+                                titleColor: '#EEDCA6',
+                                bodyColor: '#F6EBCB',
+                                borderColor: '#C59B27',
+                                borderWidth: 1,
+                                padding: 10,
+                                cornerRadius: 10,
+                                callbacks: {
+                                    label: ctx => ` ${Number(ctx.parsed.y || 0).toLocaleString('en-US', { maximumFractionDigits: 2 })} ${serie.unidad}`
+                                }
+                            }
+                        },
+                        scales: {
+                            x: { grid: { display: false }, ticks: { color: '#3A5A40', font: { size: 11 } } },
+                            y: { beginAtZero: true, grid: { color: '#D4C392' }, ticks: { color: '#3A5A40', font: { size: 11 }, callback: v => `${v} ${serie.unidad}` } }
+                        }
+                    }
+                });
+            }
+
+            window.cambiarSerieRec = function (s) {
+                serieActual = s;
+                marcarGrupo({ lotes: 'btnRecLotes', proveedores: 'btnRecProv', resumen: 'btnRecResumen' }, s);
+                renderizar();
+            };
+
+            window.cambiarTipoRec = function (t) {
+                tipoActual = t;
+                marcarGrupo({ bar: 'btnRecBar', line: 'btnRecLine' }, t);
+                renderizar();
+            };
+
+            window.cambiarLimiteRec = function (l) {
+                limiteActual = l;
+                marcarGrupo({ '6': 'btnRecLim6', '12': 'btnRecLim12' }, l);
+                renderizar();
+            };
+
+            function iniciar() {
+                marcarGrupo({ lotes: 'btnRecLotes', proveedores: 'btnRecProv', resumen: 'btnRecResumen' }, serieActual);
+                marcarGrupo({ bar: 'btnRecBar', line: 'btnRecLine' }, tipoActual);
+                marcarGrupo({ '6': 'btnRecLim6', '12': 'btnRecLim12' }, limiteActual);
+                renderizar();
+            }
+
+            if (document.readyState === 'loading') {
+                document.addEventListener('DOMContentLoaded', iniciar);
+            } else {
+                iniciar();
+            }
+        })();
+    </script>
 </x-app-layout>
