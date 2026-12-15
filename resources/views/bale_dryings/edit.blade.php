@@ -1,98 +1,147 @@
 <x-app-layout>
-    <x-slot name="header">
-        <div class="flex items-center justify-between">
-            <h2 class="font-semibold text-2xl text-gray-800 leading-tight tracking-tight">
-                {{ __('Editar Secado de Paca') }}
-            </h2>
-            <a href="{{ route('bale_dryings.index') }}" class="text-sm text-gray-500 hover:text-indigo-600 transition-colors font-medium">
-                &larr; Volver a la lista
-            </a>
-        </div>
-    </x-slot>
+    @php
+        $registro = $bale_drying ?? $baleDrying ?? $item ?? $record ?? null;
 
-    <div class="py-12">
-        <div class="max-w-2xl mx-auto sm:px-6 lg:px-8">
-            <div class="bg-white overflow-hidden shadow-xl sm:rounded-2xl border border-gray-100 p-8">
-                
-                <form action="{{ route('bale_dryings.update', $bale_drying->id) }}" method="POST" id="form-edit-{{ $bale_drying->id }}" onsubmit="confirmarActualizacion(event, {{ $bale_drying->id }})" novalidate>
-                    @csrf
-                    @method('PUT')
-                    
-                    <div class="mb-6">
-                        <label for="bale_code" class="block text-sm font-medium text-gray-700 mb-2">Código de Paca</label>
-                        <input type="text" id="bale_code" name="bale_code" value="{{ old('bale_code', $bale_drying->bale_code) }}" class="w-full rounded-xl border-gray-300 focus:border-indigo-500 focus:ring focus:ring-indigo-500 focus:ring-opacity-20 shadow-sm transition-colors font-mono">
+        $fechaValor = old('packaging_date');
+        if (!$fechaValor && !empty($registro?->packaging_date)) {
+            try {
+                $fechaValor = \Carbon\Carbon::parse($registro->packaging_date)->format('Y-m-d');
+            } catch (\Throwable $e) {
+                $fechaValor = $registro->packaging_date;
+            }
+        }
+
+        $claseActual = (string) old('tobacco_classes_id', $registro->tobacco_classes_id ?? '');
+    @endphp
+
+    <div class="py-8 px-6 sm:px-8 min-h-screen" style="background-color: #EDE0B8;">
+        <div class="max-w-3xl mx-auto space-y-6">
+
+            <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+                <div>
+                    <p class="text-xs font-bold uppercase tracking-widest" style="color: #C59B27;">
+                        Área 04 · Secadero y Empaque
+                    </p>
+                    <h1 class="text-2xl sm:text-3xl font-bold tracking-tight mt-0.5" style="color: #2d5743;">
+                        Editar Secado de Paca
+                    </h1>
+                </div>
+
+                <a href="{{ route('bale_dryings.index') }}"
+                   class="text-sm font-semibold inline-flex items-center gap-1.5 hover:underline self-start sm:self-auto"
+                   style="color: #2d5743;">
+                    <span>←</span>
+                    <span>Volver</span>
+                </a>
+            </div>
+
+            <form action="{{ route('bale_dryings.update', $registro->id) }}" method="POST"
+                  class="rounded-3xl border shadow-sm overflow-hidden"
+                  style="background-color: #F6EBCB; border-color: #D4C392;">
+                @csrf
+                @method('PUT')
+
+                <div class="px-6 sm:px-8 py-4 border-b flex items-center justify-between"
+                     style="background-color: #2d5743; border-color: #234434;">
+                    <span class="text-xs font-bold uppercase tracking-wider" style="color: #EEDCA6;">
+                        Actualización de paca · #{{ $registro->id }}
+                    </span>
+                    <span class="text-xs font-medium text-white">
+                        DESPANIC S.A.
+                    </span>
+                </div>
+
+                <div class="p-6 sm:p-8 space-y-5">
+                    <div>
+                        <label for="bale_code" class="block text-xs font-bold uppercase tracking-wider mb-2" style="color: #2d5743;">
+                            Código de paca
+                        </label>
+                        <input type="text"
+                               id="bale_code"
+                               name="bale_code"
+                               value="{{ old('bale_code', $registro->bale_code ?? '') }}"
+                               required
+                               class="w-full px-4 py-2.5 rounded-xl border text-sm font-semibold font-mono focus:outline-none transition"
+                               style="background-color: #FFFDF7; border-color: #D4C392; color: #2d5743;">
                         @error('bale_code')
-                            <p class="mt-2 text-sm text-red-600">{{ $message }}</p>
+                            <p class="text-xs font-semibold mt-1.5" style="color: #8A5A10;">{{ $message }}</p>
                         @enderror
                     </div>
 
-                    <div class="mb-6">
-                        <label for="tobacco_classes_id" class="block text-sm font-medium text-gray-700 mb-2">Clase de Tabaco</label>
-                        <select id="tobacco_classes_id" name="tobacco_classes_id" class="w-full rounded-xl border-gray-300 focus:border-indigo-500 focus:ring focus:ring-indigo-500 focus:ring-opacity-20 shadow-sm transition-colors">
+                    <div>
+                        <label for="tobacco_classes_id" class="block text-xs font-bold uppercase tracking-wider mb-2" style="color: #2d5743;">
+                            Clase de tabaco
+                        </label>
+                        <select id="tobacco_classes_id"
+                                name="tobacco_classes_id"
+                                required
+                                class="w-full px-4 py-2.5 rounded-xl border text-sm focus:outline-none transition"
+                                style="background-color: #FFFDF7; border-color: #D4C392; color: #2d5743;">
                             <option value="">-- Seleccione Clase --</option>
-                            @foreach($tobacco_classes as $class)
-                                <option value="{{ $class->id }}" {{ old('tobacco_classes_id', $bale_drying->tobacco_classes_id) == $class->id ? 'selected' : '' }}>
+                            @foreach ($tobacco_classes ?? [] as $class)
+                                <option value="{{ $class->id }}" @selected($claseActual === (string) $class->id)>
                                     {{ $class->name ?? $class->class_name ?? ('Clase #' . $class->id) }}
                                 </option>
                             @endforeach
                         </select>
                         @error('tobacco_classes_id')
-                            <p class="mt-2 text-sm text-red-600">{{ $message }}</p>
+                            <p class="text-xs font-semibold mt-1.5" style="color: #8A5A10;">{{ $message }}</p>
                         @enderror
                     </div>
 
-                    <div class="grid grid-cols-1 md:grid-cols-2 gap-6 mb-6">
-                        <div>
-                            <label for="net_weight" class="block text-sm font-medium text-gray-700 mb-2">Peso Neto (Lbs)</label>
-                            <input type="number" step="0.01" id="net_weight" name="net_weight" value="{{ old('net_weight', $bale_drying->net_weight) }}" class="w-full rounded-xl border-gray-300 focus:border-indigo-500 focus:ring focus:ring-indigo-500 focus:ring-opacity-20 shadow-sm transition-colors">
-                            @error('net_weight')
-                                <p class="mt-2 text-sm text-red-600">{{ $message }}</p>
-                            @enderror
+                    <div>
+                        <label for="net_weight" class="block text-xs font-bold uppercase tracking-wider mb-2" style="color: #2d5743;">
+                            Peso neto (Lbs)
+                        </label>
+                        <div class="relative flex items-center">
+                            <input type="number"
+                                   step="0.01"
+                                   min="0"
+                                   id="net_weight"
+                                   name="net_weight"
+                                   value="{{ old('net_weight', $registro->net_weight ?? 0) }}"
+                                   required
+                                   class="w-full px-4 py-2.5 pr-12 rounded-xl border text-sm font-semibold focus:outline-none transition"
+                                   style="background-color: #FFFDF7; border-color: #D4C392; color: #2d5743;">
+                            <span class="absolute right-4 text-xs font-bold" style="color: #8A7430;">lb</span>
                         </div>
-
-                        <div>
-                            <label for="packaging_date" class="block text-sm font-medium text-gray-700 mb-2">Fecha de Empacado</label>
-                            <input type="date" id="packaging_date" name="packaging_date" value="{{ old('packaging_date', $bale_drying->packaging_date ? \Carbon\Carbon::parse($bale_drying->packaging_date)->format('Y-m-d') : '') }}" class="w-full rounded-xl border-gray-300 focus:border-indigo-500 focus:ring focus:ring-indigo-500 focus:ring-opacity-20 shadow-sm transition-colors">
-                            @error('packaging_date')
-                                <p class="mt-2 text-sm text-red-600">{{ $message }}</p>
-                            @enderror
-                        </div>
+                        @error('net_weight')
+                            <p class="text-xs font-semibold mt-1.5" style="color: #8A5A10;">{{ $message }}</p>
+                        @enderror
                     </div>
 
-                    <div class="flex items-center justify-end gap-4 mt-8 pt-6 border-t border-gray-100">
-                        <a href="{{ route('bale_dryings.index') }}" class="inline-flex items-center px-4 py-2 bg-white border border-gray-300 rounded-xl font-semibold text-xs text-gray-700 uppercase tracking-widest shadow-sm hover:bg-gray-50 transition ease-in-out duration-150">
+                    <div>
+                        <label for="packaging_date" class="block text-xs font-bold uppercase tracking-wider mb-2" style="color: #2d5743;">
+                            Fecha de empacado
+                        </label>
+                        <input type="date"
+                               id="packaging_date"
+                               name="packaging_date"
+                               value="{{ $fechaValor }}"
+                               required
+                               class="w-full px-4 py-2.5 rounded-xl border text-sm focus:outline-none transition"
+                               style="background-color: #FFFDF7; border-color: #D4C392; color: #2d5743;">
+                        @error('packaging_date')
+                            <p class="text-xs font-semibold mt-1.5" style="color: #8A5A10;">{{ $message }}</p>
+                        @enderror
+                    </div>
+
+                    <div class="pt-5 border-t flex flex-wrap items-center justify-end gap-3" style="border-color: #D4C392;">
+                        <a href="{{ route('bale_dryings.index') }}"
+                           class="px-5 py-2.5 rounded-xl border text-xs font-bold uppercase tracking-wider transition hover:bg-[#EEDCA6]"
+                           style="background-color: #EEDCA6; border-color: #C59B27; color: #2d5743;">
                             Cancelar
                         </a>
-                        <button type="submit" class="inline-flex items-center px-4 py-2 bg-indigo-600 border border-transparent rounded-xl font-semibold text-xs text-white uppercase tracking-widest hover:bg-indigo-700 focus:bg-indigo-700 active:bg-indigo-900 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:ring-offset-2 transition ease-in-out duration-150 shadow-lg shadow-indigo-500/30">
-                            Actualizar Paca
+
+                        <button type="submit"
+                                class="px-6 py-2.5 rounded-xl text-xs font-bold uppercase tracking-wider transition hover:opacity-95 shadow-sm"
+                                style="background-color: #2d5743; color: #F6EBCB;">
+                            Actualizar paca
                         </button>
                     </div>
-                </form>
+                </div>
+            </form>
 
-            </div>
         </div>
     </div>
-
-    <script>
-        function confirmarActualizacion(event, id) {
-            event.preventDefault(); 
-            Swal.fire({
-                title: '¿Guardar los cambios?',
-                text: "Se actualizará la información del secado de la paca.",
-                icon: 'question',
-                showCancelButton: true,
-                confirmButtonColor: '#4f46e5',
-                cancelButtonColor: '#64748b',
-                confirmButtonText: 'Sí, actualizar',
-                cancelButtonText: 'Cancelar',
-                background: '#1e293b',
-                color: '#ffffff',
-                customClass: { popup: 'rounded-2xl border border-gray-700' }
-            }).then((result) => {
-                if (result.isConfirmed) {
-                    document.getElementById('form-edit-' + id).submit(); 
-                }
-            })
-        }
-    </script>
 </x-app-layout>

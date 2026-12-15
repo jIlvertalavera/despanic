@@ -1,9 +1,7 @@
 <x-app-layout>
     @php
-        $pacasList   = $bale_packagings ?? $balePackagings ?? $packagings ?? $bales ?? collect();
-        $clasesList  = $tobacco_classes ?? $tobaccoClasses ?? $classes ?? collect();
-        $routePrefix = collect(['bale_compositions', 'bale_composition', 'bale-compositions'])
-            ->first(fn ($p) => Route::has($p . '.store')) ?? 'bale_compositions';
+        $pacasList       = $bale_dryings ?? $baleDryings ?? collect();
+        $recepcionesList = $drying_receptions ?? $dryingReceptions ?? collect();
     @endphp
 
     <div class="py-8 px-6 sm:px-8 min-h-screen" style="background-color: #EDE0B8;">
@@ -12,14 +10,14 @@
             <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
                 <div>
                     <p class="text-xs font-bold uppercase tracking-widest" style="color: #C59B27;">
-                        Área de Empaque · Control de Pacas
+                        Área 04 · Secadero y Empaque
                     </p>
                     <h1 class="text-2xl sm:text-3xl font-bold tracking-tight mt-0.5" style="color: #2d5743;">
                         Nueva Composición de Paca
                     </h1>
                 </div>
 
-                <a href="{{ route($routePrefix . '.index') }}"
+                <a href="{{ route('bale_compositions.index') }}"
                    class="text-sm font-semibold inline-flex items-center gap-1.5 hover:underline self-start sm:self-auto"
                    style="color: #2d5743;">
                     <span>←</span>
@@ -27,7 +25,7 @@
                 </a>
             </div>
 
-            <form action="{{ route($routePrefix . '.store') }}" method="POST"
+            <form action="{{ route('bale_compositions.store') }}" method="POST"
                   class="rounded-3xl border shadow-sm overflow-hidden"
                   style="background-color: #F6EBCB; border-color: #D4C392;">
                 @csrf
@@ -48,125 +46,105 @@
                     @endif
 
                     <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
-                        <div>
-                            <label for="bale_packaging_id" class="block text-xs font-bold uppercase tracking-wider mb-2" style="color: #2d5743;">
-                                Paca de empaque
+                        <div class="md:col-span-2">
+                            <label for="bale_drying_id" class="block text-xs font-bold uppercase tracking-wider mb-2" style="color: #2d5743;">
+                                Paca de destino
                             </label>
-                            <select id="bale_packaging_id"
-                                    name="bale_packaging_id"
+                            <select id="bale_drying_id"
+                                    name="bale_drying_id"
                                     required
                                     class="w-full px-4 py-2.5 rounded-xl border text-sm focus:outline-none transition"
                                     style="background-color: #FFFDF7; border-color: #D4C392; color: #2d5743;">
-                                <option value="">Selecciona una paca...</option>
+                                <option value="">-- Seleccione una Paca --</option>
                                 @foreach ($pacasList as $paca)
-                                    <option value="{{ $paca->id }}" @selected(old('bale_packaging_id') == $paca->id)>
-                                        {{ $paca->bale_number ?? ('PAC-' . str_pad((string) $paca->id, 3, '0', STR_PAD_LEFT)) }}
-                                        @if (!empty($paca->class_name))
-                                            · {{ $paca->class_name }}
-                                        @endif
+                                    <option value="{{ $paca->id }}" @selected((string) old('bale_drying_id') === (string) $paca->id)>
+                                        Paca: {{ $paca->bale_code ?? ('#' . $paca->id) }} - Peso: {{ number_format((float) ($paca->net_weight ?? 0), 2) }} lbs
                                     </option>
                                 @endforeach
                             </select>
-                            @error('bale_packaging_id')
+                            @error('bale_drying_id')
                                 <p class="text-xs font-semibold mt-1.5" style="color: #8A5A10;">{{ $message }}</p>
                             @enderror
                         </div>
 
-                        <div>
-                            <label for="class_name" class="block text-xs font-bold uppercase tracking-wider mb-2" style="color: #2d5743;">
-                                Clase de tabaco
+                        <div class="md:col-span-2">
+                            <label for="drying_reception_id" class="block text-xs font-bold uppercase tracking-wider mb-2" style="color: #2d5743;">
+                                Recepción de secado (Origen)
                             </label>
-                            @if ($clasesList->count() > 0)
-                                <select id="class_name"
-                                        name="class_name"
-                                        required
-                                        class="w-full px-4 py-2.5 rounded-xl border text-sm focus:outline-none transition"
-                                        style="background-color: #FFFDF7; border-color: #D4C392; color: #2d5743;">
-                                    <option value="">Selecciona una clase...</option>
-                                    @foreach ($clasesList as $clase)
-                                        @php $nombreClase = $clase->name ?? $clase->nombre ?? $clase->description; @endphp
-                                        <option value="{{ $nombreClase }}" @selected(old('class_name') === $nombreClase)>
-                                            {{ $nombreClase }}
-                                        </option>
-                                    @endforeach
-                                </select>
-                            @else
-                                <input type="text"
-                                       id="class_name"
-                                       name="class_name"
-                                       value="{{ old('class_name') }}"
-                                       placeholder="Ej. Viso, Ligero, Seco o Capa"
-                                       required
-                                       class="w-full px-4 py-2.5 rounded-xl border text-sm focus:outline-none transition"
-                                       style="background-color: #FFFDF7; border-color: #D4C392; color: #2d5743;">
-                            @endif
-                            @error('class_name')
+                            <select id="drying_reception_id"
+                                    name="drying_reception_id"
+                                    required
+                                    class="w-full px-4 py-2.5 rounded-xl border text-sm focus:outline-none transition"
+                                    style="background-color: #FFFDF7; border-color: #D4C392; color: #2d5743;">
+                                <option value="">-- Seleccione Recepción --</option>
+                                @foreach ($recepcionesList as $reception)
+                                    @php
+                                        $fechaRec = 'Sin fecha';
+                                        if (!empty($reception->date_income)) {
+                                            try {
+                                                $fechaRec = \Carbon\Carbon::parse($reception->date_income)->format('d/m/Y');
+                                            } catch (\Throwable $e) {
+                                                $fechaRec = $reception->date_income;
+                                            }
+                                        }
+                                    @endphp
+                                    <option value="{{ $reception->id }}" @selected((string) old('drying_reception_id') === (string) $reception->id)>
+                                        Rec #{{ $reception->id }} - Fecha: {{ $fechaRec }}
+                                    </option>
+                                @endforeach
+                            </select>
+                            @error('drying_reception_id')
                                 <p class="text-xs font-semibold mt-1.5" style="color: #8A5A10;">{{ $message }}</p>
                             @enderror
                         </div>
 
                         <div>
-                            <label for="pounds" class="block text-xs font-bold uppercase tracking-wider mb-2" style="color: #2d5743;">
-                                Peso / Libras
+                            <label for="pounds_contributed" class="block text-xs font-bold uppercase tracking-wider mb-2" style="color: #2d5743;">
+                                Libras aportadas
                             </label>
                             <div class="relative flex items-center">
                                 <input type="number"
                                        step="0.01"
                                        min="0"
-                                       id="pounds"
-                                       name="pounds"
-                                       value="{{ old('pounds') }}"
+                                       id="pounds_contributed"
+                                       name="pounds_contributed"
+                                       value="{{ old('pounds_contributed') }}"
                                        placeholder="0.00"
                                        required
                                        class="w-full px-4 py-2.5 pr-12 rounded-xl border text-sm font-semibold focus:outline-none transition"
                                        style="background-color: #FFFDF7; border-color: #D4C392; color: #2d5743;">
                                 <span class="absolute right-4 text-xs font-bold" style="color: #8A7430;">lb</span>
                             </div>
-                            @error('pounds')
+                            @error('pounds_contributed')
                                 <p class="text-xs font-semibold mt-1.5" style="color: #8A5A10;">{{ $message }}</p>
                             @enderror
                         </div>
 
                         <div>
-                            <label for="percentage" class="block text-xs font-bold uppercase tracking-wider mb-2" style="color: #2d5743;">
-                                Proporción (%)
+                            <label for="remant" class="block text-xs font-bold uppercase tracking-wider mb-2" style="color: #2d5743;">
+                                Remanente (Lbs)
                             </label>
                             <div class="relative flex items-center">
                                 <input type="number"
                                        step="0.01"
                                        min="0"
-                                       max="100"
-                                       id="percentage"
-                                       name="percentage"
-                                       value="{{ old('percentage') }}"
+                                       id="remant"
+                                       name="remant"
+                                       value="{{ old('remant', '0.00') }}"
                                        placeholder="0.00"
+                                       required
                                        class="w-full px-4 py-2.5 pr-12 rounded-xl border text-sm font-semibold focus:outline-none transition"
                                        style="background-color: #FFFDF7; border-color: #D4C392; color: #2d5743;">
-                                <span class="absolute right-4 text-xs font-bold" style="color: #8A7430;">%</span>
+                                <span class="absolute right-4 text-xs font-bold" style="color: #8A7430;">lb</span>
                             </div>
-                            @error('percentage')
+                            @error('remant')
                                 <p class="text-xs font-semibold mt-1.5" style="color: #8A5A10;">{{ $message }}</p>
                             @enderror
                         </div>
                     </div>
 
-                    <div>
-                        <label for="observations" class="block text-xs font-bold uppercase tracking-wider mb-2" style="color: #2d5743;">
-                            Observaciones (opcional)
-                        </label>
-                        <textarea id="observations"
-                                  name="observations"
-                                  rows="3"
-                                  placeholder="Notas sobre la mezcla o distribución dentro de la paca..."
-                                  class="w-full px-4 py-2.5 rounded-xl border text-sm focus:outline-none transition"
-                                  style="background-color: #FFFDF7; border-color: #D4C392; color: #2d5743;">{{ old('observations') }}</textarea>
-                        @error('observations')
-                            <p class="text-xs font-semibold mt-1.5" style="color: #8A5A10;">{{ $message }}</p>
-                        @enderror
-                    </div>
-
                     <div class="pt-5 border-t flex items-center justify-end gap-3" style="border-color: #D4C392;">
-                        <a href="{{ route($routePrefix . '.index') }}"
+                        <a href="{{ route('bale_compositions.index') }}"
                            class="px-5 py-2.5 rounded-xl border text-sm font-semibold transition hover:bg-[#EEDCA6]"
                            style="background-color: #EEDCA6; border-color: #C59B27; color: #2d5743;">
                             Cancelar

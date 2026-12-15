@@ -297,7 +297,7 @@ class DespanicDemoSeeder extends Seeder
                 'pilon_id'      => $pilon->id,
             ]);
 
-            $pesoHumedo = round($lbTripa * 1.18, 2);
+            $pesSoHumedo = round($lbTripa * 1.18, 2);
             $estadoSecado = $i < 16 ? 'Procesado' : 'En Horno';
 
             $recepSecado = DryingReception::create([
