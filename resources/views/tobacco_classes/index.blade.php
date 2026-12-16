@@ -1,316 +1,303 @@
+
 <x-app-layout>
     @php
-        $clases = $tobaccoClasses ?? $tobacco_classes ?? collect();
-        $esPaginado = method_exists($clases, 'total');
-        $totalRegistros = $esPaginado ? $clases->total() : $clases->count();
-        $inicioRegistros = $esPaginado ? ($clases->firstItem() ?? 0) : ($clases->count() > 0 ? 1 : 0);
-        $finRegistros = $esPaginado ? ($clases->lastItem() ?? 0) : $clases->count();
+        $clases         = $tobaccoClasses ?? $tobacco_classes ?? $records ?? collect();
+        $coleccion      = method_exists($clases, 'getCollection') ? $clases->getCollection() : $clases;
+        $totalRegistros = method_exists($clases, 'total') ? $clases->total() : $coleccion->count();
 
-        $coleccionBase = $esPaginado ? $clases->getCollection() : $clases;
-        $tiposUnicos = $coleccionBase->pluck('type')->filter()->unique()->values();
+        $tiposUnicos     = $coleccion->pluck('type')->filter(fn ($v) => filled(trim((string) $v)))->unique()->values();
+        $calidadesUnicas = $coleccion->pluck('quality_status')->filter(fn ($v) => filled(trim((string) $v)))->unique()->count();
+        $tamanosUnicos   = $coleccion->pluck('size')->filter(fn ($v) => filled(trim((string) $v)))->unique()->count();
     @endphp
 
-    <div class="py-8 px-6 sm:px-8">
-        <div class="max-w-7xl mx-auto space-y-6">
+    <div class="py-7 px-4 sm:px-8 max-w-[1440px] mx-auto space-y-6">
 
-            <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-                <div>
-                    <p class="text-xs font-bold uppercase tracking-widest" style="color: #8A7430;">
-                        ÁREA 03 · DESPALILLO
-                    </p>
-                    <h2 class="font-bold text-3xl tracking-tight mt-0.5" style="color: #181A18;">
-                        {{ __('Clases de Tabaco') }}
-                    </h2>
+        {{-- Encabezado --}}
+        <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+            <div>
+                <div class="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-blue-600">
+                    <span>Área 03</span>
+                    <span class="text-slate-300">•</span>
+                    <span class="text-slate-500">Despalillo</span>
                 </div>
-                <a href="{{ route('tobacco_classes.create') }}"
-                   class="inline-flex items-center justify-center px-5 py-2.5 text-sm font-semibold rounded-xl transition hover:opacity-95 shadow-sm"
-                   style="background-color: #284B39; color: #FCF8EC;">
-                    + Nueva Clase
+                <h1 class="text-2xl sm:text-3xl font-extrabold tracking-tight text-slate-900 mt-1">
+                    Clases de Tabaco
+                </h1>
+                <p class="text-sm text-slate-500 mt-0.5">
+                    Catálogo de códigos, tipos de hoja, calidad y tamaños para trazabilidad en planta.
+                </p>
+            </div>
+
+            <div class="flex flex-wrap items-center gap-2.5">
+                <a href="{{ url('/destemmings-menu') }}" class="dp-btn dp-btn-secondary">
+                    <svg class="w-4 h-4 text-slate-500" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M4 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2V6zm10 0a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2V6zM4 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2v-2zm10 0a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2v-2z" />
+                    </svg>
+                    <span>Menú Área</span>
+                </a>
+
+                @if (Route::has('reports.tobacco_classes.pdf'))
+                    <a href="{{ route('reports.tobacco_classes.pdf') }}" class="dp-btn dp-btn-secondary">
+                        <svg class="w-4 h-4 text-rose-600" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M7 21h10a2 2 0 002-2V9.414a1 1 0 00-.293-.707l-5.414-5.414A1 1 0 0012.586 3H7a2 2 0 00-2 2v14a2 2 0 002 2z" />
+                        </svg>
+                        <span>PDF</span>
+                    </a>
+                @endif
+
+                @if (Route::has('reports.tobacco_classes.excel'))
+                    <a href="{{ route('reports.tobacco_classes.excel') }}" class="dp-btn dp-btn-secondary">
+                        <svg class="w-4 h-4 text-emerald-600" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M9 17v-2m3 2v-4m3 4v-6m2 10H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+                        </svg>
+                        <span>Excel</span>
+                    </a>
+                @endif
+
+                <a href="{{ route('tobacco_classes.create') }}" class="dp-btn dp-btn-primary">
+                    <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.4">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4" />
+                    </svg>
+                    <span>Nueva Clase</span>
                 </a>
             </div>
+        </div>
 
-            <div class="flex flex-col sm:flex-row sm:items-center sm:justify-end gap-3">
-                <div class="w-full sm:w-72">
-                    <input type="text"
-                           id="buscarClase"
-                           onkeyup="filtrarTablaClases()"
-                           autocomplete="off"
-                           placeholder="Buscar clase..."
-                           class="w-full px-4 py-2 text-sm rounded-xl border focus:outline-none transition"
-                           style="background-color: #FCF8EC; border-color: #DEC994; color: #181A18;">
-                </div>
-                <div class="w-full sm:w-44">
-                    <select id="filtroClase"
-                            onchange="filtrarTablaClases()"
-                            class="w-full px-3.5 py-2 text-sm font-medium rounded-xl border focus:outline-none transition"
-                            style="background-color: #FCF8EC; border-color: #DEC994; color: #181A18;">
-                        <option value="">Filtro</option>
-                        @foreach ($tiposUnicos as $tipoFiltro)
-                            <option value="{{ strtolower($tipoFiltro) }}">{{ $tipoFiltro }}</option>
-                        @endforeach
-                    </select>
+        {{-- Grid de KPI Cards --}}
+        <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
+            <div class="dp-kpi-card">
+                <div class="flex items-start justify-between">
+                    <div>
+                        <p class="text-xs font-bold uppercase tracking-wider text-slate-400">Clases Totales</p>
+                        <p class="text-2xl font-extrabold text-slate-900 mt-1.5 dp-tabular">{{ $totalRegistros }}</p>
+                        <p class="text-xs text-slate-500 mt-1">Registradas en catálogo</p>
+                    </div>
+                    <div class="w-10 h-10 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center">
+                        <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10" />
+                        </svg>
+                    </div>
                 </div>
             </div>
 
-            <div class="overflow-hidden rounded-2xl border shadow-sm"
-                 style="background-color: #FCF8EC; border-color: #DEC994;">
-                <div class="overflow-x-auto">
-                    <table class="w-full text-left border-collapse" id="tablaClases">
-                        <thead>
-                            <tr style="background-color: #284B39; color: #FCF8EC;">
-                                <th class="py-3.5 px-5 text-xs font-semibold uppercase tracking-wider">#</th>
-                                <th class="py-3.5 px-5 text-xs font-semibold uppercase tracking-wider">CÓDIGO</th>
-                                <th class="py-3.5 px-5 text-xs font-semibold uppercase tracking-wider">NOMBRE</th>
-                                <th class="py-3.5 px-5 text-xs font-semibold uppercase tracking-wider">TIPO</th>
-                                <th class="py-3.5 px-5 text-xs font-semibold uppercase tracking-wider">CALIDAD</th>
-                                <th class="py-3.5 px-5 text-xs font-semibold uppercase tracking-wider">TAMAÑO</th>
-                                <th class="py-3.5 px-5 text-xs font-semibold uppercase tracking-wider text-center">ACCIONES</th>
-                            </tr>
-                        </thead>
-                        <tbody class="divide-y" style="border-color: #DEC994;">
-                            @forelse ($clases as $tobaccoClass)
-                                @php
-                                    $numeroFila = $esPaginado
-                                        ? ($clases->firstItem() + $loop->index)
-                                        : $loop->iteration;
-                                @endphp
-                                <tr class="fila-clase bg-[#FCF8EC] hover:bg-[#F3E3B6] transition-colors duration-150"
-                                    data-texto="{{ strtolower($tobaccoClass->id . ' ' . $tobaccoClass->code . ' ' . $tobaccoClass->name . ' ' . $tobaccoClass->type . ' ' . $tobaccoClass->quality_status . ' ' . $tobaccoClass->size) }}"
-                                    data-tipo="{{ strtolower($tobaccoClass->type ?? '') }}">
-                                    <td class="py-4 px-5 text-sm font-medium" style="color: #181A18;">
-                                        {{ str_pad($numeroFila, 2, '0', STR_PAD_LEFT) }}
-                                    </td>
-                                    <td class="py-4 px-5 text-sm font-semibold" style="color: #181A18;">
-                                        {{ $tobaccoClass->code }}
-                                    </td>
-                                    <td class="py-4 px-5 text-sm font-semibold" style="color: #181A18;">
-                                        {{ $tobaccoClass->name }}
-                                    </td>
-                                    <td class="py-4 px-5 text-sm" style="color: #181A18;">
-                                        {{ $tobaccoClass->type }}
-                                    </td>
-                                    <td class="py-4 px-5 text-sm">
-                                        <span class="inline-flex items-center px-3 py-1 rounded-full text-xs font-semibold"
-                                              style="background-color: #E1EAE3; color: #3B5E4B;">
-                                            {{ $tobaccoClass->quality_status }}
-                                        </span>
-                                    </td>
-                                    <td class="py-4 px-5 text-sm" style="color: #181A18;">
-                                        {{ $tobaccoClass->size }}
-                                    </td>
-                                    <td class="py-4 px-5 text-sm text-center whitespace-nowrap">
-                                        <div class="inline-flex items-center justify-center gap-3" style="color: #181A18;">
+            <div class="dp-kpi-card">
+                <div class="flex items-start justify-between">
+                    <div>
+                        <p class="text-xs font-bold uppercase tracking-wider text-slate-400">Tipos en Vista</p>
+                        <p class="text-2xl font-extrabold text-slate-900 mt-1.5 dp-tabular">{{ $tiposUnicos->count() }}</p>
+                        <p class="text-xs text-slate-500 mt-1">Clasificaciones en página</p>
+                    </div>
+                    <div class="w-10 h-10 rounded-xl bg-slate-100 text-slate-700 flex items-center justify-center">
+                        <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M7 7h.01M7 3h5c.512 0 1.024.195 1.414.586l7 7a2 2 0 010 2.828l-7 7a2 2 0 01-2.828 0l-7-7A1.994 1.994 0 013 12V7a4 4 0 014-4z" />
+                        </svg>
+                    </div>
+                </div>
+            </div>
+
+            <div class="dp-kpi-card">
+                <div class="flex items-start justify-between">
+                    <div>
+                        <p class="text-xs font-bold uppercase tracking-wider text-slate-400">Calidades</p>
+                        <p class="text-2xl font-extrabold text-slate-900 mt-1.5 dp-tabular">{{ $calidadesUnicas }}</p>
+                        <p class="text-xs text-emerald-600 font-semibold mt-1">Niveles definidos</p>
+                    </div>
+                    <div class="w-10 h-10 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center">
+                        <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
+                        </svg>
+                    </div>
+                </div>
+            </div>
+
+            <div class="dp-kpi-card">
+                <div class="flex items-start justify-between">
+                    <div>
+                        <p class="text-xs font-bold uppercase tracking-wider text-slate-400">Tamaños</p>
+                        <p class="text-2xl font-extrabold text-slate-900 mt-1.5 dp-tabular">{{ $tamanosUnicos }}</p>
+                        <p class="text-xs text-slate-500 mt-1">Formatos registrados</p>
+                    </div>
+                    <div class="w-10 h-10 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center">
+                        <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M4 8V4m0 0h4M4 4l5 5m11-1V4m0 0h-4m4 0l-5 5M4 16v4m0 0h4m-4 0l5-5m11 5l-5-5m5 5v-4m0 4h-4" />
+                        </svg>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        {{-- Tabla principal --}}
+        <div class="dp-card overflow-hidden">
+            <div class="px-5 py-4 border-b border-slate-200/80 bg-slate-50/60 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+                <div class="relative flex-1 max-w-sm">
+                    <svg class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+                    </svg>
+                    <input type="text"
+                           id="dp-search-classes"
+                           placeholder="Buscar por código, nombre, tipo o calidad..."
+                           style="padding-left: 2.4rem;"
+                           class="dp-input py-2 text-xs">
+                </div>
+
+                <div class="flex flex-wrap items-center gap-1.5 bg-slate-200/70 p-1 rounded-xl self-start sm:self-auto">
+                    <button type="button" data-filter-type="all"
+                            class="dp-status-pill px-3 py-1.5 rounded-lg text-xs font-bold bg-white text-slate-900 shadow-xs transition">
+                        Todos
+                    </button>
+                    @foreach ($tiposUnicos as $tipoFiltro)
+                        <button type="button" data-filter-type="{{ mb_strtolower(trim((string) $tipoFiltro)) }}"
+                                class="dp-status-pill px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-600 hover:text-slate-900 transition">
+                            {{ $tipoFiltro }}
+                        </button>
+                    @endforeach
+                </div>
+            </div>
+
+            <div class="overflow-x-auto">
+                <table class="dp-table" id="dp-classes-table">
+                    <thead>
+                        <tr>
+                            <th class="text-left">Clase</th>
+                            <th class="text-left">Nombre</th>
+                            <th class="text-left">Tipo</th>
+                            <th class="text-center">Calidad</th>
+                            <th class="text-center">Tamaño</th>
+                            <th class="text-right">Acciones</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @forelse ($clases as $tobaccoClass)
+                            @php
+                                $codigoClase = $tobaccoClass->code ?? ('CLS-' . str_pad((string) $tobaccoClass->id, 3, '0', STR_PAD_LEFT));
+                                $tipoNormalizado = mb_strtolower(trim((string) ($tobaccoClass->type ?? '')));
+                            @endphp
+                            <tr data-type="{{ $tipoNormalizado }}"
+                                data-search="{{ mb_strtolower('clase #' . $tobaccoClass->id . ' ' . $codigoClase . ' ' . ($tobaccoClass->name ?? '') . ' ' . ($tobaccoClass->type ?? '') . ' ' . ($tobaccoClass->quality_status ?? '') . ' ' . ($tobaccoClass->size ?? '')) }}">
+                                <td>
+                                    <div class="flex items-center gap-3">
+                                        <div class="w-9 h-9 rounded-lg bg-slate-900 text-white flex items-center justify-center text-xs font-bold dp-mono flex-shrink-0">
+                                            {{ str_pad((string) $tobaccoClass->id, 2, '0', STR_PAD_LEFT) }}
+                                        </div>
+                                        <div>
                                             <a href="{{ route('tobacco_classes.show', $tobaccoClass) }}"
-                                               title="Ver"
-                                               class="hover:opacity-70 transition">
-                                                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
-                                                    <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"></path>
-                                                    <path stroke-linecap="round" stroke-linejoin="round" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"></path>
-                                                </svg>
+                                               class="dp-mono font-bold text-slate-900 hover:text-blue-600 transition">
+                                                {{ $codigoClase }}
                                             </a>
-                                            <a href="{{ route('tobacco_classes.edit', $tobaccoClass) }}"
-                                               title="Editar"
-                                               class="hover:opacity-70 transition">
-                                                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
-                                                    <path stroke-linecap="round" stroke-linejoin="round" d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z"></path>
-                                                </svg>
-                                            </a>
-                                            <button type="button"
-                                                    title="Eliminar"
-                                                    data-url="{{ route('tobacco_classes.destroy', $tobaccoClass) }}"
-                                                    onclick="document.getElementById('formEliminarClase').action = this.dataset.url; document.getElementById('estadoConfirmarEliminarClase').style.display = 'block'; document.getElementById('estadoEliminandoClase').style.display = 'none'; document.getElementById('modalEliminarClase').style.display = 'flex';"
-                                                    class="cursor-pointer hover:text-[#991B1B] transition align-middle focus:outline-none">
-                                                <svg class="w-4 h-4 pointer-events-none" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
-                                                    <path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path>
+                                            <p class="dp-mono text-[11px] text-slate-400">CLASE #{{ str_pad((string) $tobaccoClass->id, 3, '0', STR_PAD_LEFT) }}</p>
+                                        </div>
+                                    </div>
+                                </td>
+
+                                <td class="whitespace-nowrap text-sm font-semibold text-slate-800">
+                                    {{ $tobaccoClass->name }}
+                                </td>
+
+                                <td class="whitespace-nowrap">
+                                    <span class="px-2 py-1 rounded-md bg-slate-100 text-slate-600 text-[11px] font-semibold">
+                                        {{ $tobaccoClass->type }}
+                                    </span>
+                                </td>
+
+                                <td class="text-center whitespace-nowrap">
+                                    <span class="dp-badge dp-badge-success">
+                                        <span class="dp-badge-dot"></span>
+                                        {{ $tobaccoClass->quality_status }}
+                                    </span>
+                                </td>
+
+                                <td class="text-center whitespace-nowrap dp-mono text-xs text-slate-600 font-medium">
+                                    {{ $tobaccoClass->size }}
+                                </td>
+
+                                <td class="text-right whitespace-nowrap">
+                                    <div class="inline-flex items-center gap-1.5">
+                                        <a href="{{ route('tobacco_classes.show', $tobaccoClass) }}"
+                                           title="Ver ficha de la clase"
+                                           class="dp-btn-icon text-slate-600 hover:text-blue-600 hover:bg-blue-50 hover:border-blue-200">
+                                            <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                                                <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+                                                <path stroke-linecap="round" stroke-linejoin="round" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
+                                            </svg>
+                                        </a>
+
+                                        <a href="{{ route('tobacco_classes.edit', $tobaccoClass) }}"
+                                           title="Editar clase"
+                                           class="dp-btn-icon text-slate-600 hover:text-slate-900 hover:bg-slate-100 hover:border-slate-300">
+                                            <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                                                <path stroke-linecap="round" stroke-linejoin="round" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
+                                            </svg>
+                                        </a>
+
+                                        <form action="{{ route('tobacco_classes.destroy', $tobaccoClass) }}"
+                                              method="POST"
+                                              class="inline dp-delete-form"
+                                              data-item-label="la clase {{ $codigoClase }}">
+                                            @csrf
+                                            @method('DELETE')
+                                            <button type="submit"
+                                                    title="Eliminar clase"
+                                                    class="dp-btn-icon text-slate-600 hover:text-red-600 hover:bg-red-50 hover:border-red-200">
+                                                <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                                                    <path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
                                                 </svg>
                                             </button>
-                                        </div>
-                                    </td>
-                                </tr>
-                            @empty
-                                <tr>
-                                    <td colspan="7" class="py-14 px-6 text-center">
-                                        <div class="flex flex-col items-center justify-center gap-2" style="color: #3B5E4B;">
-                                            <svg class="w-9 h-9 opacity-60" style="color: #8A7430;" fill="none" stroke="currentColor" stroke-width="1.6" viewBox="0 0 24 24">
-                                                <path stroke-linecap="round" stroke-linejoin="round" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path>
-                                            </svg>
-                                            <p class="text-sm font-medium">No hay clases de tabaco registradas</p>
-                                        </div>
-                                    </td>
-                                </tr>
-                            @endforelse
-                        </tbody>
-                    </table>
-                </div>
+                                        </form>
+                                    </div>
+                                </td>
+                            </tr>
+                        @empty
+                            <tr>
+                                <td colspan="6" class="py-12 text-center">
+                                    <p class="text-sm font-semibold text-slate-700">No hay clases de tabaco registradas todavía</p>
+                                    <p class="text-xs text-slate-400 mt-1">Comienza registrando la primera clase para despalillo.</p>
+                                </td>
+                            </tr>
+                        @endforelse
+                    </tbody>
+                </table>
             </div>
 
-            <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 pt-1">
-                <div class="flex items-center gap-4">
-                    <span id="contadorClases" class="text-sm" style="color: #181A18;">
-                        Mostrando {{ $inicioRegistros }}–{{ $finRegistros }} de {{ $totalRegistros }} {{ $totalRegistros === 1 ? 'clase activa' : 'clases activas' }}
-                    </span>
-                    <a href="{{ url('/destemmings-menu') }}" class="text-sm font-semibold hover:underline" style="color: #284B39;">
-                        ← Menú de Despalillo
-                    </a>
+            @if (method_exists($clases, 'links') && $clases->hasPages())
+                <div class="px-5 py-3.5 border-t border-slate-200/80 bg-slate-50/70">
+                    {{ $clases->links() }}
                 </div>
-
-                @if ($esPaginado && $clases->hasPages())
-                    <div class="flex items-center gap-1.5">
-                        @if ($clases->onFirstPage())
-                            <span class="px-3 py-1.5 rounded-lg border text-xs font-medium"
-                                  style="background-color: #FCF8EC; border-color: #DEC994; color: #C9B994;">
-                                &lt;
-                            </span>
-                        @else
-                            <a href="{{ $clases->previousPageUrl() }}"
-                               class="px-3 py-1.5 rounded-lg border text-xs font-medium transition hover:bg-[#F3E3B6]"
-                               style="background-color: #FCF8EC; border-color: #DEC994; color: #284B39;">
-                                &lt;
-                            </a>
-                        @endif
-
-                        @foreach ($clases->getUrlRange(1, $clases->lastPage()) as $page => $url)
-                            @if ($page == $clases->currentPage())
-                                <span class="px-3 py-1.5 rounded-lg text-xs font-bold"
-                                      style="background-color: #284B39; color: #FCF8EC;">
-                                    {{ $page }}
-                                </span>
-                            @else
-                                <a href="{{ $url }}"
-                                   class="px-3 py-1.5 rounded-lg border text-xs font-semibold transition hover:bg-[#F3E3B6]"
-                                   style="background-color: #FCF8EC; border-color: #DEC994; color: #284B39;">
-                                    {{ $page }}
-                                </a>
-                            @endif
-                        @endforeach
-
-                        @if ($clases->hasMorePages())
-                            <a href="{{ $clases->nextPageUrl() }}"
-                               class="px-3 py-1.5 rounded-lg border text-xs font-medium transition hover:bg-[#F3E3B6]"
-                               style="background-color: #FCF8EC; border-color: #DEC994; color: #284B39;">
-                                &gt;
-                            </a>
-                        @else
-                            <span class="px-3 py-1.5 rounded-lg border text-xs font-medium"
-                                  style="background-color: #FCF8EC; border-color: #DEC994; color: #C9B994;">
-                                &gt;
-                            </span>
-                        @endif
-                    </div>
-                @else
-                    <div class="flex items-center gap-1.5">
-                        <span class="px-3 py-1.5 rounded-lg border text-xs font-medium" style="background-color: #FCF8EC; border-color: #DEC994; color: #C9B994;">
-                            &lt;
-                        </span>
-                        <span class="px-3 py-1.5 rounded-lg text-xs font-bold" style="background-color: #284B39; color: #FCF8EC;">
-                            1
-                        </span>
-                        <span class="px-3 py-1.5 rounded-lg border text-xs font-medium" style="background-color: #FCF8EC; border-color: #DEC994; color: #C9B994;">
-                            &gt;
-                        </span>
-                    </div>
-                @endif
-            </div>
-
+            @endif
         </div>
     </div>
 
-    <div id="modalEliminarClase"
-         class="fixed inset-0 z-[9999] items-center justify-center p-4 backdrop-blur-md"
-         style="display: none; background-color: rgba(40, 75, 57, 0.28);"
-         aria-labelledby="modal-title-clase"
-         role="dialog"
-         aria-modal="true">
-
-        <div class="fixed inset-0"
-             onclick="document.getElementById('modalEliminarClase').style.display='none'"
-             aria-hidden="true"></div>
-
-        <div class="relative z-10 w-full max-w-md rounded-3xl p-8 text-center shadow-2xl border"
-             style="background-color: #FCF8EC; border-color: #DEC994;">
-
-            <div class="mx-auto flex justify-center" style="color: #284B39;">
-                <svg class="h-14 w-14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                    <polyline points="3 6 5 6 21 6"></polyline>
-                    <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path>
-                    <line x1="10" y1="11" x2="10" y2="17"></line>
-                    <line x1="14" y1="11" x2="14" y2="17"></line>
-                </svg>
-            </div>
-
-            <div id="estadoConfirmarEliminarClase">
-                <h3 class="mt-4 text-xl sm:text-2xl font-bold leading-snug" id="modal-title-clase" style="color: #181A18;">
-                    ¿Estás seguro de eliminar?
-                </h3>
-
-                <p class="mt-2.5 text-sm leading-relaxed" style="color: #3B5E4B;">
-                    Esta acción no se puede deshacer. Se eliminará el registro permanentemente del sistema.
-                </p>
-
-                <div class="mt-7 flex items-center justify-center gap-3">
-                    <button type="button"
-                            onclick="document.getElementById('modalEliminarClase').style.display='none'"
-                            class="px-6 py-2.5 rounded-xl text-sm font-semibold text-white transition hover:opacity-90 focus:outline-none"
-                            style="background-color: #B91C1C;">
-                        Cancelar
-                    </button>
-
-                    <form id="formEliminarClase"
-                          action=""
-                          method="POST"
-                          class="inline"
-                          onsubmit="document.getElementById('estadoConfirmarEliminarClase').style.display='none'; document.getElementById('estadoEliminandoClase').style.display='block';">
-                        @csrf
-                        @method('DELETE')
-                        <button type="submit"
-                                class="px-6 py-2.5 rounded-xl text-sm font-semibold transition hover:opacity-95 shadow-sm focus:outline-none"
-                                style="background-color: #284B39; color: #FCF8EC;">
-                            Sí, eliminar
-                        </button>
-                    </form>
-                </div>
-            </div>
-
-            <div id="estadoEliminandoClase" style="display: none;" class="py-3">
-                <div class="mx-auto mb-3 h-7 w-7 animate-spin rounded-full border-2 border-t-transparent"
-                     style="border-color: #284B39; border-top-color: transparent;"></div>
-                <h3 class="text-xl font-bold" style="color: #181A18;">
-                    Eliminando registro...
-                </h3>
-                <p class="mt-2 text-sm" style="color: #3B5E4B;">
-                    Espera un momento mientras se completa la acción.
-                </p>
-            </div>
-        </div>
-    </div>
-
+    @push('scripts')
     <script>
-        function filtrarTablaClases() {
-            const inputBusqueda = document.getElementById('buscarClase');
-            const inputFiltro = document.getElementById('filtroClase');
-            if (!inputBusqueda || !inputFiltro) return;
+        document.addEventListener('DOMContentLoaded', () => {
+            const searchInput = document.getElementById('dp-search-classes');
+            const pills = document.querySelectorAll('.dp-status-pill');
+            const rows = document.querySelectorAll('#dp-classes-table tbody tr[data-type]');
+            let currentType = 'all';
 
-            const texto = inputBusqueda.value.toLowerCase().trim();
-            const tipo = inputFiltro.value.toLowerCase().trim();
-            const filas = document.querySelectorAll('.fila-clase');
-            let visibles = 0;
+            const applyFilter = () => {
+                const term = (searchInput?.value || '').trim().toLowerCase();
+                rows.forEach((row) => {
+                    const matchType = currentType === 'all' || row.dataset.type === currentType;
+                    const matchSearch = term === '' || (row.dataset.search || '').includes(term);
+                    row.style.display = (matchType && matchSearch) ? '' : 'none';
+                });
+            };
 
-            filas.forEach(fila => {
-                const coincideTexto = fila.dataset.texto.includes(texto);
-                const coincideTipo = tipo === '' || fila.dataset.tipo === tipo;
+            searchInput?.addEventListener('input', applyFilter);
 
-                if (coincideTexto && coincideTipo) {
-                    fila.style.display = '';
-                    visibles++;
-                } else {
-                    fila.style.display = 'none';
-                }
+            pills.forEach((pill) => {
+                pill.addEventListener('click', () => {
+                    currentType = pill.dataset.filterType;
+                    pills.forEach((p) => {
+                        p.classList.remove('bg-white', 'text-slate-900', 'shadow-xs', 'font-bold');
+                        p.classList.add('text-slate-600', 'font-semibold');
+                    });
+                    pill.classList.add('bg-white', 'text-slate-900', 'shadow-xs', 'font-bold');
+                    pill.classList.remove('text-slate-600', 'font-semibold');
+                    applyFilter();
+                });
             });
-
-            const contador = document.getElementById('contadorClases');
-            if (contador) {
-                contador.textContent = `Mostrando ${visibles > 0 ? 1 : 0}–${visibles} de ${visibles} ${visibles === 1 ? 'clase activa' : 'clases activas'}`;
-            }
-        }
+        });
     </script>
+    @endpush
 </x-app-layout>
